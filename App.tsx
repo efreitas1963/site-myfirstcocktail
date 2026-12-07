@@ -40,6 +40,8 @@ import { NovaSenhaModal } from './components/NovaSenhaModal.tsx';
 import { TrocarSenhaModal } from './components/TrocarSenhaModal.tsx';
 import { AccountMenu } from './components/AccountMenu.tsx';
 import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/favoritesService';
+import { buildSlugMap, SlugMap } from './utils/slug.ts';
+import { parseRoute, buildPath, ParsedRoute } from './utils/routes.ts';
 
 /**
  * CONFIGURAÇÃO DE PATROCINADORES
@@ -57,8 +59,10 @@ const FALLBACK_SPONSORS: Sponsor[] = [
   { id: '6', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.png', link: '#', sortOrder: 6 },
 ];
 
-const LOGO_URL = './img/logo.png'; 
-const BACKGROUND_IMAGE_URL = './img/fundo1.png';
+// Caminhos absolutos: com "./" a imagem quebraria em /receitas/negroni
+// (o navegador procuraria /receitas/img/logo.png).
+const LOGO_URL = '/img/logo.png';
+const BACKGROUND_IMAGE_URL = '/img/fundo1.png';
 
 const getOptimizedImageUrl = (url: string) => {
   if (!url) return '';
@@ -104,12 +108,15 @@ export default function App() {
     (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'random',
   );
 
-  const [viewHistory, setViewHistory] = useState<{ view: ViewState; scrollPos: number }[]>([]);
+  // `path` e a URL que a tela tinha ao ser empilhada (null = tela sem endereco
+  // proprio, como os formularios). Serve para o "voltar" saber se pode usar o
+  // historico do navegador.
+  const [viewHistory, setViewHistory] = useState<{ view: ViewState; scrollPos: number; path: string | null }[]>([]);
 
   const pushView = (nextView: ViewState) => {
     // Salva a posição de rolagem atual antes de mudar de tela (MEXI AQUI)
     const currentScroll = window.scrollY;
-    setViewHistory(prev => [...prev, { view: viewState, scrollPos: currentScroll }]);
+    setViewHistory(prev => [...prev, { view: viewState, scrollPos: currentScroll, path: currentPath() }]);
     setViewState(nextView);
     // Rola para o topo apenas ao entrar em uma nova tela (MEXI AQUI)
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -119,6 +126,13 @@ export default function App() {
   const popView = () => {
     if (viewHistory.length > 0) {
       const lastEntry = viewHistory[viewHistory.length - 1];
+      // Entre duas telas com URL propria, voltar e voltar no navegador: o
+      // handler de popstate restaura a tela e a rolagem. Assim a pilha do
+      // navegador nao cresce a cada clique em "voltar".
+      if (lastEntry.path !== null && currentPath() !== null) {
+        history.back();
+        return;
+      }
       setViewHistory(prev => prev.slice(0, -1));
       setViewState(lastEntry.view);
       
@@ -160,6 +174,136 @@ export default function App() {
   const [visibleItems, setVisibleItems] = useState(6);
   const [visibleLiqueurs, setVisibleLiqueurs] = useState(6);
   const [visibleSyrups, setVisibleSyrups] = useState(6);
+
+  // ---------------------------------------------------------------------
+  // Rotas: o App segue guiado por `viewState`; a URL e um espelho dele.
+  //  - estado -> URL: o efeito mais abaixo faz pushState/replaceState;
+  //  - URL -> estado: `applyRoute`, na carga inicial e no popstate
+  //    (botoes voltar/avancar do navegador).
+  // Os slugs saem do titulo (utils/slug.ts), sem coluna nova no banco.
+  // ---------------------------------------------------------------------
+  const recipeSlugs = useMemo(() => buildSlugMap(recipes, r => r.title, r => r.category), [recipes]);
+  const liqueurSlugs = useMemo(() => buildSlugMap(liqueurs, l => l.title), [liqueurs]);
+  const syrupSlugs = useMemo(() => buildSlugMap(syrups, s => s.title), [syrups]);
+  const ingredientSlugs = useMemo(() => buildSlugMap(ingredients, i => i.name, i => i.category), [ingredients]);
+
+  // Endereco da tela atual (null = tela sem URL propria, como os formularios).
+  const currentPath = (): string | null => buildPath(viewState, {
+    recipeSlug: selectedRecipe ? recipeSlugs.byId.get(String(selectedRecipe.id)) : undefined,
+    preMadeSlug: selectedPreMade
+      ? (viewState === 'LIQUOR_DETAIL' ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id))
+      : undefined,
+    ingredientSlug: selectedIngredient ? ingredientSlugs.byId.get(String(selectedIngredient.id)) : undefined,
+    category: activeCategory,
+    q: searchQuery.trim() ? searchQuery : undefined,
+  });
+
+  const routeReady = useRef(false);
+  const prevPathKey = useRef('');
+  // O listener de popstate e registrado uma vez so; este ref entrega a ele os
+  // dados da renderizacao mais recente.
+  const navRef = useRef<{
+    recipeSlugs: SlugMap<DrinkRecipe>;
+    liqueurSlugs: SlugMap<BasePreparation>;
+    syrupSlugs: SlugMap<BasePreparation>;
+    ingredientSlugs: SlugMap<IngredientItem>;
+    viewHistory: { view: ViewState; scrollPos: number; path: string | null }[];
+  } | null>(null);
+  navRef.current = { recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs, viewHistory };
+
+  // URL -> estado. Endereco desconhecido ou slug que nao existe volta para a home.
+  const applyRoute = (route: ParsedRoute | null, restoreScroll?: number) => {
+    const nav = navRef.current!;
+    let valido = route !== null;
+
+    if (route) {
+      if (route.view === 'DETAIL') {
+        const r = nav.recipeSlugs.bySlug.get(route.slug!);
+        if (r) setSelectedRecipe(r); else valido = false;
+      } else if (route.view === 'LIQUOR_DETAIL') {
+        const l = nav.liqueurSlugs.bySlug.get(route.slug!);
+        if (l) { setSelectedPreMade(l); setPreMadeType('liquor'); } else valido = false;
+      } else if (route.view === 'SYRUP_DETAIL') {
+        const s = nav.syrupSlugs.bySlug.get(route.slug!);
+        if (s) { setSelectedPreMade(s); setPreMadeType('syrup'); } else valido = false;
+      } else if (route.view === 'INGREDIENT_DETAIL') {
+        const i = nav.ingredientSlugs.bySlug.get(route.slug!);
+        if (i) setSelectedIngredient(i); else valido = false;
+      }
+    }
+
+    if (!valido || !route) {
+      history.replaceState(null, '', '/');
+      prevPathKey.current = '/';
+      setViewState('LIST');
+      setSearchQuery('');
+      setActiveCategory('Todos');
+    } else {
+      setViewState(route.view);
+      if (route.view === 'LIST') {
+        setSearchQuery(route.q ?? '');
+        setActiveCategory(route.category ?? 'Todos');
+      }
+    }
+
+    setIsMobileMenuOpen(false);
+    if (restoreScroll !== undefined) {
+      setTimeout(() => window.scrollTo({ top: restoreScroll, behavior: 'instant' }), 30);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
+  // Estado -> URL. Tela nova empilha no historico do navegador; mudar so a
+  // busca dentro da mesma tela apenas troca a entrada atual (senao cada letra
+  // digitada viraria um passo de "voltar").
+  useEffect(() => {
+    if (!routeReady.current) return;
+    const path = currentPath();
+    if (path === null) return;
+    const key = path.split('?')[0];
+    const mudouTela = prevPathKey.current !== key;
+    prevPathKey.current = key;
+    if (path === window.location.pathname + window.location.search) return;
+    if (mudouTela) window.history.pushState(null, '', path);
+    else window.history.replaceState(null, '', path);
+  }, [viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery, recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs]);
+
+  // Carga inicial: com os dados prontos, abre o endereco em que a pessoa
+  // chegou (ex.: /receitas/negroni).
+  useEffect(() => {
+    if (isLoading || routeReady.current) return;
+    routeReady.current = true;
+    const route = parseRoute(window.location.pathname, window.location.search);
+    if (route && route.view === 'LIST' && !route.q && !route.category && window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/'); // /receitas e /busca vazia -> /
+    }
+    prevPathKey.current = window.location.pathname.replace(/\/+$/, '') || '/';
+    applyRoute(route);
+  }, [isLoading]);
+
+  // Voltar/avancar do navegador. A rolagem e restaurada por nos (a da pagina
+  // ficaria errada porque o conteudo troca sem recarregar).
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    const onPop = () => {
+      if (!routeReady.current) return;
+      const route = parseRoute(window.location.pathname, window.location.search);
+      const aqui = window.location.pathname + window.location.search;
+      const hist = navRef.current!.viewHistory;
+      const ultimo = hist[hist.length - 1];
+      if (ultimo && ultimo.path === aqui) {
+        setViewHistory(prev => prev.slice(0, -1));
+        prevPathKey.current = aqui.split('?')[0];
+        applyRoute(route, ultimo.scrollPos);
+      } else {
+        prevPathKey.current = aqui.split('?')[0];
+        applyRoute(route);
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   useEffect(() => {
     loadData();
