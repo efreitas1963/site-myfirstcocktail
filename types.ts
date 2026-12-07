@@ -1,5 +1,6 @@
 
 export type DrinkCategory = 'Todos' | 'Alcoólico' | 'Sem Álcool' | 'Clássico' | 'Popular' | 'Shot';
+export type Difficulty = 'Fácil' | 'Média' | 'Difícil';
 export type PreparationMethod = 'Batido' | 'Mexido' | 'Montado';
 
 export interface Ingredient {
@@ -61,6 +62,10 @@ export interface DrinkRecipe {
   isFavorite: boolean;
   author?: string;
   createdAt: number;
+  // Ainda sem coluna no banco (ver scripts/sql/receitas-tempo-dificuldade.sql).
+  // Ausente = valor padrao (5 min, Facil) nos dados estruturados.
+  prepTimeMinutes?: number;
+  difficulty?: Difficulty;
 }
 
 // Alteração em 22/05/2024 - Adicionados estados de visualização para licores e xaropes

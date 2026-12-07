@@ -81,7 +81,10 @@ export async function getRecipes(): Promise<DrinkRecipe[]> {
         // Data real de inclusao, vinda do banco. Antes usava Date.now(), o
         // instante em que a pagina carregava — todas as receitas ficavam com a
         // mesma data, o que tornava impossivel ordenar pelas mais recentes.
-        createdAt: r.created_at ? new Date(r.created_at).getTime() : 0
+        createdAt: r.created_at ? new Date(r.created_at).getTime() : 0,
+        // Colunas opcionais: so existem depois da migracao em scripts/sql/receitas-tempo-dificuldade.sql
+        prepTimeMinutes: r.prep_time_minutes ?? undefined,
+        difficulty: r.difficulty ?? undefined
       }
 
       return recipe

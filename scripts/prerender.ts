@@ -64,6 +64,7 @@ async function main() {
     id: String(x.id), title: x.title as string, category: (x.category || 'Popular') as string,
     description: x.description || '', method: x.method || 'Batido', garnish: x.garnish || '',
     author: x.autor || 'Internet', imageUrl: mapImageUrl(x.imageurl),
+    prepTimeMinutes: x.prep_time_minutes ?? undefined,
     ingredients: Array.isArray(x.ingredients) ? x.ingredients : [],
     instructions: Array.isArray(x.instructions) ? x.instructions : [],
   }));

@@ -14,6 +14,7 @@ export interface PageMeta {
   path: string;            // ex.: /receitas/negroni
   image?: string;          // relativa ou absoluta
   type?: 'website' | 'article';
+  jsonLd?: object[];       // blocos JSON-LD (Recipe, BreadcrumbList...)
 }
 
 const HOME_TITLE = 'MyFirstCocktail - Gerenciador de Drinks';
@@ -39,10 +40,78 @@ function listar(itens: string[]): string {
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
 
+// ---------------------------------------------------------------------------
+// JSON-LD (Schema.org): Recipe + BreadcrumbList
+// ---------------------------------------------------------------------------
+
+export interface RecipeLd {
+  title: string;
+  description?: string;
+  ingredients: { name: string; measure?: string }[];
+  instructions?: string[];
+  imageUrl?: string;
+  category?: string;
+  garnish?: string;
+  prepTimeMinutes?: number;   // ainda sem coluna no banco: padrao abaixo
+  aggregateRating?: { ratingValue: number; ratingCount: number }; // so quando existir avaliacao real
+}
+
+// Valores padrao ate as receitas serem revisadas (ver scripts/sql/receitas-tempo-dificuldade.sql).
+export const DEFAULT_PREP_MINUTES = 5;
+
+/** "30 ml" + "Campari" -> "30 ml de Campari"; medida sem numero ("Completar") fica "Completar Tônica". */
+function ingredienteLd(i: { name: string; measure?: string }): string {
+  const medida = (i.measure || '').trim();
+  const nome = i.name.trim();
+  if (!medida) return nome;
+  return /^\d/.test(medida) ? `${medida} de ${nome}` : `${medida} ${nome}`;
+}
+
+/** Bloco Recipe. `aggregateRating` entra so se vier dado real: nunca inventamos nota. */
+export function recipeJsonLd(r: RecipeLd, slug: string, description: string): object {
+  const passos = [...(r.instructions || [])];
+  if (r.garnish && r.garnish.trim()) { const g = r.garnish.trim(); passos.push(`Decore com ${g.charAt(0).toLowerCase()}${g.slice(1)}.`); }
+  const ld: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Recipe',
+    name: r.title,
+    image: [abs(r.imageUrl || DEFAULT_IMAGE)],
+    description,
+    author: { '@type': 'Organization', name: SITE_NAME },
+    recipeYield: '1 drink',
+    prepTime: `PT${r.prepTimeMinutes && r.prepTimeMinutes > 0 ? Math.round(r.prepTimeMinutes) : DEFAULT_PREP_MINUTES}M`,
+    recipeCategory: 'Drink',
+    recipeIngredient: r.ingredients.map(ingredienteLd).filter(Boolean),
+    recipeInstructions: passos.map(text => ({ '@type': 'HowToStep', text })),
+    mainEntityOfPage: `${SITE_URL}/receitas/${slug}`,
+  };
+  if (r.category) ld.keywords = r.category;
+  if (r.aggregateRating && r.aggregateRating.ratingCount > 0) {
+    ld.aggregateRating = { '@type': 'AggregateRating', ...r.aggregateRating };
+  }
+  return ld;
+}
+
+export function breadcrumbJsonLd(nome: string, slug: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Receitas', item: `${SITE_URL}/receitas` },
+      { '@type': 'ListItem', position: 3, name: nome, item: `${SITE_URL}/receitas/${slug}` },
+    ],
+  };
+}
+
+// "<" escapado: um "</script>" dentro de um texto nao pode fechar o bloco.
+const jsonLdTag = (bloco: object) =>
+  `<script type="application/ld+json">${JSON.stringify(bloco).replace(/</g, '\\u003c')}</script>`;
+
 const tira = (n: string) => n.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function recipeMeta(
-  r: { title: string; description?: string; ingredients: { name: string }[]; imageUrl?: string },
+  r: RecipeLd,
   slug: string,
 ): PageMeta {
   const principais = r.ingredients.map(i => tira(i.name)).filter(Boolean).slice(0, 3);
@@ -53,7 +122,8 @@ export function recipeMeta(
         `Aprenda a fazer ${r.title}${principais.length ? `: ${listar(principais)}` : ''}. Receita de drink fácil, com ingredientes e modo de preparo.`,
         155,
       );
-  return { title: titulo(r.title, 'Receita'), description, path: `/receitas/${slug}`, image: r.imageUrl, type: 'article' };
+  return { title: titulo(r.title, 'Receita'), description, path: `/receitas/${slug}`, image: r.imageUrl, type: 'article',
+    jsonLd: [recipeJsonLd(r, slug, description), breadcrumbJsonLd(r.title, slug)] };
 }
 
 export function preMadeMeta(
@@ -144,12 +214,19 @@ export function headHtml(m: PageMeta): string {
       ? `<link rel="canonical" href="${escAttr(e.value)}" />`
       : `<meta ${e.kind}="${e.key}" content="${escAttr(e.value)}" />`,
   );
-  return `<title>${escAttr(m.title)}</title>\n    ${tags.join('\n    ')}`;
+  return `<title>${escAttr(m.title)}</title>\n    ${[...tags, ...(m.jsonLd || []).map(jsonLdTag)].join('\n    ')}`;
 }
 
 /** Aplica as mesmas tags no documento aberto (navegacao dentro do SPA). */
 export function applyMeta(m: PageMeta): void {
   document.title = m.title;
+  document.head.querySelectorAll('script[type="application/ld+json"]').forEach(el => el.remove());
+  for (const bloco of m.jsonLd || []) {
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.textContent = JSON.stringify(bloco);
+    document.head.appendChild(el);
+  }
   for (const e of metaEntries(m)) {
     if (e.kind === 'canonical') {
       let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
