@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && tsx scripts/prerender.ts",
     "lint": "tsc --noEmit",
     "preview": "vite preview",
     "backup": "node scripts/backup-supabase.mjs"
