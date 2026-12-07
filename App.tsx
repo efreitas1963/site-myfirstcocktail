@@ -4,7 +4,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Plus, Wine, Filter, ShoppingBag, Edit, Trash2, Upload, ChevronDown, FileText, Martini, Loader2, Sparkles, ArrowUp, AlertTriangle, X, Compass, Menu as MenuIcon, GlassWater, FlaskConical, Droplets, ExternalLink, Heart, ArrowLeft, Languages, ArrowDownAZ, Shuffle, Handshake, Clock } from 'lucide-react';
+import { Search, Plus, Wine, Filter, ShoppingBag, Edit, Trash2, Upload, ChevronDown, FileText, Martini, Loader2, Sparkles, ArrowUp, AlertTriangle, X, Compass, Menu as MenuIcon, GlassWater, FlaskConical, Droplets, ExternalLink, Heart, ArrowLeft, Languages, ArrowDownAZ, Shuffle, Handshake, Clock, Star } from 'lucide-react';
 import { useTranslation, Trans } from 'react-i18next';
 import { DrinkRecipe, DrinkCategory, ViewState, IngredientItem, CategoryItem, GlassType, BasePreparation, Sponsor } from './types.ts';
 import { CATEGORIES, INITIAL_RECIPES, INITIAL_INGREDIENTS } from './constants.ts';
@@ -52,12 +52,12 @@ import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META } from 
  * Se a tabela ainda não existir ou a consulta falhar, estes valores aparecem.
  */
 const FALLBACK_SPONSORS: Sponsor[] = [
-  { id: '1', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.png', link: '#', sortOrder: 1 },
-  { id: '2', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.png', link: '#', sortOrder: 2 },
-  { id: '3', name: 'Drinkeros', logo: '/uploads/apoio-parceiros/logo-drinkeros.png', link: '#', sortOrder: 3 },
-  { id: '4', name: 'Patrocinador', logo: '/uploads/apoio-parceiros/patrocinador.png', link: '#', sortOrder: 4 },
-  { id: '5', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.png', link: '#', sortOrder: 5 },
-  { id: '6', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.png', link: '#', sortOrder: 6 },
+  { id: '1', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.webp', link: '#', sortOrder: 1 },
+  { id: '2', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.webp', link: '#', sortOrder: 2 },
+  { id: '3', name: 'Drinkeros', logo: '/uploads/apoio-parceiros/logo-drinkeros.webp', link: '#', sortOrder: 3 },
+  { id: '4', name: 'Patrocinador', logo: '/uploads/apoio-parceiros/patrocinador.webp', link: '#', sortOrder: 4 },
+  { id: '5', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.webp', link: '#', sortOrder: 5 },
+  { id: '6', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.webp', link: '#', sortOrder: 6 },
 ];
 
 // Caminhos absolutos: com "./" a imagem quebraria em /receitas/negroni
@@ -75,13 +75,18 @@ const getOptimizedImageUrl = (url: string) => {
 
 // Ordens em que a lista de receitas pode aparecer. O botao do cabecalho
 // percorre as tres em ciclo.
-type OrdemReceitas = 'random' | 'alpha' | 'recente';
+type OrdemReceitas = 'popular' | 'random' | 'alpha' | 'recente';
 
 // Aplica a ordem escolhida. Recebe uma copia porque sort() altera o array
 // original — ordenar o proprio estado do React nao dispara o redesenho.
 function ordenarReceitas(lista: DrinkRecipe[], ordem: OrdemReceitas): DrinkRecipe[] {
   const copia = [...lista];
   if (ordem === 'random') return copia.sort(() => Math.random() - 0.5);
+  // Popular: a categoria Popular primeiro, depois o resto, cada grupo em ordem alfabetica.
+  if (ordem === 'popular') {
+    const peso = (r: DrinkRecipe) => (r.category === 'Popular' ? 0 : 1);
+    return copia.sort((a, b) => peso(a) - peso(b) || a.title.localeCompare(b.title));
+  }
   if (ordem === 'recente') return copia.sort((a, b) => b.createdAt - a.createdAt);
   return copia.sort((a, b) => a.title.localeCompare(b.title));
 }
@@ -106,7 +111,7 @@ export default function App() {
   // em ingles costuma ser salva com o titulo ja traduzido, entao procurar pelo
   // nome original nao encontra nada.
   const [recipeSortOrder, setRecipeSortOrder] = useState<OrdemReceitas>(
-    (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'random',
+    (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'popular',
   );
 
   // `path` e a URL que a tela tinha ao ser empilhada (null = tela sem endereco
@@ -155,6 +160,10 @@ export default function App() {
   const [preMadeType, setPreMadeType] = useState<'liquor' | 'syrup'>('syrup');
   const [isLoading, setIsLoading] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  // O botao flutuante some enquanto estiver por cima de um card (data-card) e
+  // volta no proximo espaco livre, para nunca esconder o conteudo.
+  const [scrollTopSobreCard, setScrollTopSobreCard] = useState(false);
+  const scrollTopRef = useRef<HTMLButtonElement>(null);
   const [logoError, setLogoError] = useState(false);
   const [isMaster, setIsMaster] = useState(false);
   // Visitante com conta: pode favoritar, mas nao ve as telas de edicao.
@@ -329,7 +338,24 @@ export default function App() {
 
   useEffect(() => {
     loadData();
-    const handleScroll = () => setShowScrollTop(window.scrollY > 300);
+    let quadro = 0;
+    const verificarSobreposicao = () => {
+      quadro = 0;
+      const b = scrollTopRef.current?.getBoundingClientRect();
+      if (!b) return;
+      const pontos: [number, number][] = [
+        [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2],
+        [b.right - 2, b.bottom - 2], [b.left + b.width / 2, b.top + b.height / 2],
+      ];
+      const sobre = pontos.some(([x, y]) =>
+        document.elementsFromPoint(x, y).some(el => !!(el as HTMLElement).closest?.('[data-card]')));
+      setScrollTopSobreCard(sobre);
+    };
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+      if (!quadro) quadro = requestAnimationFrame(verificarSobreposicao);
+    };
+    window.addEventListener('resize', handleScroll);
     window.addEventListener('scroll', handleScroll);
 
     // O modo admin segue a sessao do Supabase Auth, nao mais uma marca no
@@ -354,6 +380,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
       cancelarEscuta();
       cancelarRecuperacao();
     };
@@ -373,7 +400,7 @@ export default function App() {
         getSponsors().catch(() => [])
       ]);
 
-      const ordemSalva = (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'random';
+      const ordemSalva = (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'popular';
       const sortedRecipes = ordenarReceitas(r, ordemSalva);
       setRecipes(sortedRecipes);
 
@@ -397,7 +424,7 @@ export default function App() {
   
   // Percorre as tres ordens em ciclo: aleatoria -> alfabetica -> recentes.
   const toggleRecipeSort = () => {
-    const ciclo: OrdemReceitas[] = ['random', 'alpha', 'recente'];
+    const ciclo: OrdemReceitas[] = ['popular', 'random', 'alpha', 'recente'];
     const newOrder = ciclo[(ciclo.indexOf(recipeSortOrder) + 1) % ciclo.length];
     setRecipeSortOrder(newOrder);
     localStorage.setItem('mixology_recipe_sort', newOrder);
@@ -408,11 +435,12 @@ export default function App() {
   // antes dizia "Ordenar Alfabeticamente" enquanto ja estava em ordem
   // alfabetica, o que confunde sobre o estado atual da lista.
   const rotuloOrdem: Record<OrdemReceitas, string> = {
+    popular: t('common.sort_popular'),
     random: t('common.sort_random'),
     alpha: t('common.sort_alpha'),
     recente: t('common.sort_recent'),
   };
-  const IconeOrdem = recipeSortOrder === 'random' ? Shuffle : recipeSortOrder === 'alpha' ? ArrowDownAZ : Clock;
+  const IconeOrdem = recipeSortOrder === 'popular' ? Star : recipeSortOrder === 'random' ? Shuffle : recipeSortOrder === 'alpha' ? ArrowDownAZ : Clock;
 
   const handleImportData = async (data: any[]) => {
     if (!importModalType) return;
@@ -1003,6 +1031,13 @@ export default function App() {
                              src={sponsor.logo} 
                              alt={sponsor.name} 
                              className="h-10 md:h-12 w-auto object-contain"
+                             // Logo antigo (.png) que hoje existe como .webp; se nem assim
+                             // carregar, some o item em vez de mostrar imagem quebrada.
+                             onError={(e) => {
+                               const el = e.currentTarget;
+                               if (/.png$/i.test(el.src) && !el.dataset.tentou) { el.dataset.tentou = '1'; el.src = el.src.replace(/.png$/i, '.webp'); }
+                               else if (el.parentElement) el.parentElement.style.display = 'none';
+                             }}
                            />
                          </a>
                        ))}
@@ -1157,11 +1192,11 @@ export default function App() {
         <footer className="border-t border-brand-100 bg-white py-8 mt-auto text-slate-600">
           <div className="container mx-auto px-4 text-center">
             <p className="font-bold mb-1 text-brand-700 text-lg">MyFirstCocktail</p>
-            <p className="text-slate-400 text-sm">© 2025 - {t('common.footer_made_with')}</p>
+            <p className="text-slate-400 text-sm">© {new Date().getFullYear()} - {t('common.footer_made_with')}</p>
           </div>
         </footer>
 
-        <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-8 right-8 z-50 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'}`}><ArrowUp size={24} /></button>
+        <button ref={scrollTopRef} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-8 right-8 z-50 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${!showScrollTop ? 'opacity-0 translate-y-10 pointer-events-none' : scrollTopSobreCard ? 'opacity-0 pointer-events-none' : 'opacity-100 translate-y-0'}`}><ArrowUp size={24} /></button>
       </div>
       {/* Quem e admin e quem e visitante sai da propria sessao, via aoMudarSessao. */}
       {showLoginModal && <LoginModal motivo={motivoLogin} onLogin={() => setShowLoginModal(false)} onClose={() => { setShowLoginModal(false); setMotivoLogin(undefined); }} />}

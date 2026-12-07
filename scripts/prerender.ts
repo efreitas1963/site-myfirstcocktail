@@ -64,19 +64,19 @@ async function main() {
   const recipes = r.map(x => ({
     id: String(x.id), title: x.title as string, category: (x.category || 'Popular') as string,
     description: x.description || '', method: x.method || 'Batido', garnish: x.garnish || '',
-    author: x.autor || 'Internet', imageUrl: mapImageUrl(x.imageurl),
+    author: (x.autor && x.autor.trim().toLowerCase() !== 'internet' ? x.autor : 'MyFirstCocktail'), imageUrl: mapImageUrl(x.imageurl),
     prepTimeMinutes: x.prep_time_minutes ?? undefined,
     ingredients: Array.isArray(x.ingredients) ? x.ingredients : [],
     instructions: Array.isArray(x.instructions) ? x.instructions : [],
   }));
-  const preMade = (lista: any[]) => lista.map(x => ({
+  const preMade = (lista: any[], padrao: string) => lista.map(x => ({
     id: x.id, title: x.title as string, description: x.description || '',
     ingredients: x.ingredients || [], instructions: x.instructions || [],
     yield_ml: x.yield_ml || '', storage: x.storage || '', validity: x.validity || '',
-    imageUrl: mapImageUrl(x.imageurl),
+    imageUrl: mapImageUrl(x.imageurl) || padrao,
   }));
-  const liqueurs = preMade(l);
-  const syrups = preMade(s);
+  const liqueurs = preMade(l, '/img/licor-padrao.svg');
+  const syrups = preMade(s, '/img/xarope-padrao.svg');
   const ingredients = i.map(x => ({
     id: String(x.id), name: x.name as string, category: x.category || '',
     description: x.description || '', imageUrl: mapImageUrl(x.imageurl),

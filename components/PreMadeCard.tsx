@@ -17,6 +17,7 @@ export const PreMadeCard: React.FC<PreMadeCardProps> = ({ item, type, onClick })
 
   return (
     <div 
+      data-card
       className="group bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden border border-white/50 hover:border-brand-300 transition-all duration-300 cursor-pointer flex flex-col h-full shadow-lg hover:shadow-2xl hover:-translate-y-1"
       onClick={onClick}
     >

@@ -165,7 +165,7 @@ function toCardData(recipe: DrinkRecipe, imgSrc: string): CardData {
     garnish: recipe.garnish || '',
     method: recipe.method || '',
     category: recipe.category || '',
-    author: formatAuthorDisplay(recipe.author) || 'Internet',
+    author: formatAuthorDisplay(recipe.author) || 'MyFirstCocktail',
     imgSrc,
     // logo.png tem fundo transparente (some no card escuro, serve de marca
     // d'água); logo-512.png tem fundo branco sólido e é a usada no rodapé.

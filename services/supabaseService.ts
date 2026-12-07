@@ -76,7 +76,7 @@ export async function getRecipes(): Promise<DrinkRecipe[]> {
         method: r.method || 'Batido',
         category: r.category || 'Popular',
         imageUrl: mapImageUrl(r.imageurl),
-        author: r.autor || 'Internet',
+        author: r.autor || 'MyFirstCocktail',
         isFavorite: false,
         // Data real de inclusao, vinda do banco. Antes usava Date.now(), o
         // instante em que a pagina carregava — todas as receitas ficavam com a
@@ -316,7 +316,7 @@ export async function getLiqueurs() {
       yield_ml: item.yield_ml || '',
       storage: item.storage || '',
       validity: item.validity || '',
-      imageUrl: mapImageUrl(item.imageurl),
+      imageUrl: mapImageUrl(item.imageurl) || '/img/licor-padrao.svg',
       createdAt: Date.now()
     }))
   } catch (error) {
@@ -350,7 +350,7 @@ export async function getSyrups() {
       yield_ml: item.yield_ml || '',
       storage: item.storage || '',
       validity: item.validity || '',
-      imageUrl: mapImageUrl(item.imageurl),
+      imageUrl: mapImageUrl(item.imageurl) || '/img/xarope-padrao.svg',
       createdAt: Date.now()
     }))
   } catch (error) {
