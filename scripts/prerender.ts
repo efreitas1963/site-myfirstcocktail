@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSlugMap } from '../utils/slug.ts';
+import { headHtml, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META, PageMeta } from '../utils/seoMeta.ts';
 import {
   renderRecipe, renderPreMade, renderIngredient, renderList, renderGlasses,
   PreRecipe, PrePreMade, PreIngredient,
@@ -31,9 +32,18 @@ async function tabela(supabase: ReturnType<typeof createClient>, nome: string): 
   return data || [];
 }
 
-function gravar(rota: string, template: string, conteudo: string) {
-  const html = template.replace('<div id="root"></div>', `<div id="root">${conteudo}</div>`);
-  if (html === template) throw new Error('template sem <div id="root"></div>');
+const titulosUsados = new Map<string, number>();
+
+function gravar(rota: string, template: string, conteudo: string, meta: PageMeta) {
+  // Nenhuma pagina repete o title de outra: nomes realmente iguais (ou cortados
+  // no mesmo ponto) ganham um numero antes do sufixo.
+  const n = (titulosUsados.get(meta.title) || 0) + 1;
+  titulosUsados.set(meta.title, n);
+  if (n > 1) meta = { ...meta, title: meta.title.replace(" — ", ` (${n}) — `) };
+  const comMeta = template.replace(/<title>[^<]*<\/title>/, headHtml(meta));
+  if (comMeta === template) throw new Error('template sem <title>');
+  const html = comMeta.replace('<div id="root"></div>', `<div id="root">${conteudo}</div>`);
+  if (html === comMeta) throw new Error('template sem <div id="root"></div>');
   const arquivo = join(DIST, rota === '/' ? '' : rota, 'index.html');
   mkdirSync(dirname(arquivo), { recursive: true });
   writeFileSync(arquivo, html);
@@ -76,25 +86,25 @@ async function main() {
   const is = buildSlugMap(ingredients, x => x.name, x => x.category);
 
   let total = 0;
-  const pagina = (rota: string, html: string) => { gravar(rota, template, html); total++; };
+  const pagina = (rota: string, html: string, meta: PageMeta) => { gravar(rota, template, html, meta); total++; };
 
   const itensReceita = recipes.map(x => ({ slug: rs.byId.get(x.id)!, title: x.title, imageUrl: x.imageUrl }));
   itensReceita.sort((a, b) => a.title.localeCompare(b.title));
   for (const x of recipes) {
     const slug = rs.byId.get(x.id)!;
-    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug } as PreRecipe));
+    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug } as PreRecipe), recipeMeta(x, slug));
   }
   for (const x of liqueurs) {
     const slug = ls.byId.get(String(x.id))!;
-    pagina(`/licores/${slug}`, renderPreMade({ ...x, slug } as PrePreMade));
+    pagina(`/licores/${slug}`, renderPreMade({ ...x, slug } as PrePreMade), preMadeMeta('licores', x, slug));
   }
   for (const x of syrups) {
     const slug = ss.byId.get(String(x.id))!;
-    pagina(`/xaropes/${slug}`, renderPreMade({ ...x, slug } as PrePreMade));
+    pagina(`/xaropes/${slug}`, renderPreMade({ ...x, slug } as PrePreMade), preMadeMeta('xaropes', x, slug));
   }
   for (const x of ingredients) {
     const slug = is.byId.get(x.id)!;
-    pagina(`/ingredientes/${slug}`, renderIngredient({ slug, title: x.name, category: x.category, description: x.description, imageUrl: x.imageUrl } as PreIngredient));
+    pagina(`/ingredientes/${slug}`, renderIngredient({ slug, title: x.name, category: x.category, description: x.description, imageUrl: x.imageUrl } as PreIngredient), ingredientMeta(x, slug));
   }
 
   const lista = (t: string, base: string, arr: { id: any; title: string; imageUrl: string }[], m: typeof ls) =>
@@ -103,14 +113,14 @@ async function main() {
 
   const listaReceitas = renderList('Receitas de Drinks', '/receitas', itensReceita,
     'Receitas de drinks e coquetéis para fazer em casa.');
-  pagina('/', listaReceitas);
-  pagina('/receitas', listaReceitas);
-  pagina('/licores', lista('Licores Artesanais', '/licores', liqueurs, ls));
-  pagina('/xaropes', lista('Xaropes de Bar', '/xaropes', syrups, ss));
+  pagina('/', listaReceitas, STATIC_META['/']);
+  pagina('/receitas', listaReceitas, STATIC_META['/receitas']);
+  pagina('/licores', lista('Licores Artesanais', '/licores', liqueurs, ls), STATIC_META['/licores']);
+  pagina('/xaropes', lista('Xaropes de Bar', '/xaropes', syrups, ss), STATIC_META['/xaropes']);
   pagina('/ingredientes', renderList('Ingredientes', '/ingredientes',
     ingredients.map(x => ({ slug: is.byId.get(x.id)!, title: x.name, imageUrl: x.imageUrl }))
-      .sort((a, b) => a.title.localeCompare(b.title))));
-  pagina('/copos', renderGlasses());
+      .sort((a, b) => a.title.localeCompare(b.title))), STATIC_META['/ingredientes']);
+  pagina('/copos', renderGlasses(), STATIC_META['/copos']);
 
   console.log(`[prerender] ${total} paginas geradas em ${DIST}/ (${recipes.length} receitas, ${liqueurs.length} licores, ${syrups.length} xaropes, ${ingredients.length} ingredientes)`);
 }

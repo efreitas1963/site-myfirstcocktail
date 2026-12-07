@@ -42,6 +42,7 @@ import { AccountMenu } from './components/AccountMenu.tsx';
 import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/favoritesService';
 import { buildSlugMap, SlugMap } from './utils/slug.ts';
 import { parseRoute, buildPath, ParsedRoute } from './utils/routes.ts';
+import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META } from './utils/seoMeta.ts';
 
 /**
  * CONFIGURAÇÃO DE PATROCINADORES
@@ -268,6 +269,27 @@ export default function App() {
     if (mudouTela) window.history.pushState(null, '', path);
     else window.history.replaceState(null, '', path);
   }, [viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery, recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs]);
+
+  // Title, description, Open Graph e canonical acompanham a tela atual (as
+  // paginas pre-renderizadas ja nascem com eles; aqui cobre a navegacao
+  // dentro do SPA e o ambiente de desenvolvimento).
+  useEffect(() => {
+    if (!routeReady.current) return;
+    const path = currentPath();
+    if (path === null) return;
+    const base = path.split('?')[0];
+    if (viewState === 'DETAIL' && selectedRecipe) {
+      applyMeta(recipeMeta(selectedRecipe, recipeSlugs.byId.get(String(selectedRecipe.id)) || ''));
+    } else if ((viewState === 'LIQUOR_DETAIL' || viewState === 'SYRUP_DETAIL') && selectedPreMade) {
+      const liquor = viewState === 'LIQUOR_DETAIL';
+      applyMeta(preMadeMeta(liquor ? 'licores' : 'xaropes', selectedPreMade, (liquor ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id)) || ''));
+    } else if (viewState === 'INGREDIENT_DETAIL' && selectedIngredient) {
+      applyMeta(ingredientMeta(selectedIngredient, ingredientSlugs.byId.get(String(selectedIngredient.id)) || ''));
+    } else {
+      // Home, /busca e /receitas/categoria/* usam os dados da home; as demais listas, os seus.
+      applyMeta(STATIC_META[base] || STATIC_META['/']);
+    }
+  }, [isLoading, viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery]);
 
   // Carga inicial: com os dados prontos, abre o endereco em que a pessoa
   // chegou (ex.: /receitas/negroni).
