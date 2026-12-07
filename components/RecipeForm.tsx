@@ -25,7 +25,7 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
     method: 'Batido',
     category: 'Alcoólico',
     imageUrl: '',
-    author: 'Internet',
+    author: 'MyFirstCocktail',
     isFavorite: false,
     ...initialData
   });
@@ -84,7 +84,7 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
       createdAt: initialData?.createdAt || Date.now(),
       ...formData as Omit<DrinkRecipe, 'id' | 'createdAt'>,
       imageUrl: formData.imageUrl || `https://picsum.photos/800/600?random=${Date.now()}`,
-      author: formData.author || 'Internet'
+      author: formData.author || 'MyFirstCocktail'
     });
   };
 

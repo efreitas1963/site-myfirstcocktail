@@ -1,4 +1,10 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap?file=sitemap.xml" },
+    { "source": "/sitemap_index.xml", "destination": "/api/sitemap?file=sitemap_index.xml" },
+    { "source": "/sitemap-:n.xml", "destination": "/api/sitemap?file=sitemap-:n.xml" },
+    { "source": "/((?!api/|.*\\..*).*)", "destination": "/index.html" }
+  ]
 }

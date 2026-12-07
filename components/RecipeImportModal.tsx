@@ -53,7 +53,7 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({ type, onIm
             method: item.method || "Montado",
             category: item.category || "Alcoólico",
             imageUrl: item.imageUrl || item.imageURL || "",
-            author: item.author || "Internet",
+            author: item.author || "MyFirstCocktail",
             isFavorite: !!item.isFavorite,
             createdAt: item.createdAt || Date.now()
           }));

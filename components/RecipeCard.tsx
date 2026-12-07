@@ -15,10 +15,11 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onToggleFavorite
   // Pegamos apenas os 3 primeiros ingredientes para não poluir o card
   const displayIngredients = recipe.ingredients.slice(0, 3);
   const remainingCount = recipe.ingredients.length - 3;
-  const authorDisplay = formatAuthorDisplay(recipe.author) || 'Internet';
+  const authorDisplay = formatAuthorDisplay(recipe.author) || 'MyFirstCocktail';
 
   return (
     <div 
+      data-card
       className="group bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden border border-white/50 hover:border-brand-300 transition-all duration-300 cursor-pointer flex flex-col h-full shadow-lg hover:shadow-2xl hover:shadow-brand-500/20 hover:-translate-y-1"
       onClick={() => onClick(recipe)}
     >

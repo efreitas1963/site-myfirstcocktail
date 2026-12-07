@@ -49,6 +49,7 @@
     "sponsors_manage": "Partner",
     "sort_random": "Zufällige Reihenfolge",
     "sort_alpha": "Alphabetisch",
+    "sort_popular": "Beliebteste zuerst",
     "sort_recent": "Neueste zuerst",
     "sort_cycle": "zum Wechseln klicken"
   },
@@ -296,6 +297,8 @@
     "field_link": "Website-Link",
     "error_upload": "Das Bild konnte nicht hochgeladen werden. Bitte erneut versuchen.",
     "error_save": "Die Partner konnten nicht gespeichert werden.",
+    "show_on_site": "Auf der Website zeigen",
+    "visibility_unavailable": "Damit Anzeigen/Ausblenden fur alle Besucher gilt, fehlt noch die Datenbankspalte (scripts/sql/sponsors-visivel.sql). Bis dahin bleiben alle sichtbar.",
     "hint_upload": "Akzeptierte Formate: PNG, JPG, SVG und WebP. Logos mit transparentem Hintergrund sind am besten."
   }
 }

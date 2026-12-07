@@ -4,7 +4,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Plus, Wine, Filter, ShoppingBag, Edit, Trash2, Upload, ChevronDown, FileText, Martini, Loader2, Sparkles, ArrowUp, AlertTriangle, X, Compass, Menu as MenuIcon, GlassWater, FlaskConical, Droplets, ExternalLink, Heart, ArrowLeft, Languages, ArrowDownAZ, Shuffle, Handshake, Clock } from 'lucide-react';
+import { Search, Plus, Wine, Filter, ShoppingBag, Edit, Trash2, Upload, ChevronDown, FileText, Martini, Loader2, Sparkles, ArrowUp, AlertTriangle, X, Compass, Menu as MenuIcon, GlassWater, FlaskConical, Droplets, ExternalLink, Heart, ArrowLeft, Languages, ArrowDownAZ, Shuffle, Handshake, Clock, Star } from 'lucide-react';
 import { useTranslation, Trans } from 'react-i18next';
 import { DrinkRecipe, DrinkCategory, ViewState, IngredientItem, CategoryItem, GlassType, BasePreparation, Sponsor } from './types.ts';
 import { CATEGORIES, INITIAL_RECIPES, INITIAL_INGREDIENTS } from './constants.ts';
@@ -40,6 +40,9 @@ import { NovaSenhaModal } from './components/NovaSenhaModal.tsx';
 import { TrocarSenhaModal } from './components/TrocarSenhaModal.tsx';
 import { AccountMenu } from './components/AccountMenu.tsx';
 import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/favoritesService';
+import { buildSlugMap, SlugMap } from './utils/slug.ts';
+import { parseRoute, buildPath, ParsedRoute } from './utils/routes.ts';
+import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META } from './utils/seoMeta.ts';
 
 /**
  * CONFIGURAÇÃO DE PATROCINADORES
@@ -49,16 +52,18 @@ import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/
  * Se a tabela ainda não existir ou a consulta falhar, estes valores aparecem.
  */
 const FALLBACK_SPONSORS: Sponsor[] = [
-  { id: '1', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.png', link: '#', sortOrder: 1 },
-  { id: '2', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.png', link: '#', sortOrder: 2 },
-  { id: '3', name: 'Drinkeros', logo: '/uploads/apoio-parceiros/logo-drinkeros.png', link: '#', sortOrder: 3 },
-  { id: '4', name: 'Patrocinador', logo: '/uploads/apoio-parceiros/patrocinador.png', link: '#', sortOrder: 4 },
-  { id: '5', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.png', link: '#', sortOrder: 5 },
-  { id: '6', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.png', link: '#', sortOrder: 6 },
+  { id: '1', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.webp', link: '#', sortOrder: 1 },
+  { id: '2', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.webp', link: '#', sortOrder: 2 },
+  { id: '3', name: 'Drinkeros', logo: '/uploads/apoio-parceiros/logo-drinkeros.webp', link: '#', sortOrder: 3 },
+  { id: '4', name: 'Patrocinador', logo: '/uploads/apoio-parceiros/patrocinador.webp', link: '#', sortOrder: 4 },
+  { id: '5', name: 'Cocktail Channel', logo: '/uploads/apoio-parceiros/cocktail-channel.webp', link: '#', sortOrder: 5 },
+  { id: '6', name: 'Easy Drinks', logo: '/uploads/apoio-parceiros/easydrinks.webp', link: '#', sortOrder: 6 },
 ];
 
-const LOGO_URL = './img/logo.png'; 
-const BACKGROUND_IMAGE_URL = './img/fundo1.png';
+// Caminhos absolutos: com "./" a imagem quebraria em /receitas/negroni
+// (o navegador procuraria /receitas/img/logo.png).
+const LOGO_URL = '/img/logo.png';
+const BACKGROUND_IMAGE_URL = '/img/fundo1.png';
 
 const getOptimizedImageUrl = (url: string) => {
   if (!url) return '';
@@ -70,13 +75,18 @@ const getOptimizedImageUrl = (url: string) => {
 
 // Ordens em que a lista de receitas pode aparecer. O botao do cabecalho
 // percorre as tres em ciclo.
-type OrdemReceitas = 'random' | 'alpha' | 'recente';
+type OrdemReceitas = 'popular' | 'random' | 'alpha' | 'recente';
 
 // Aplica a ordem escolhida. Recebe uma copia porque sort() altera o array
 // original — ordenar o proprio estado do React nao dispara o redesenho.
 function ordenarReceitas(lista: DrinkRecipe[], ordem: OrdemReceitas): DrinkRecipe[] {
   const copia = [...lista];
   if (ordem === 'random') return copia.sort(() => Math.random() - 0.5);
+  // Popular: a categoria Popular primeiro, depois o resto, cada grupo em ordem alfabetica.
+  if (ordem === 'popular') {
+    const peso = (r: DrinkRecipe) => (r.category === 'Popular' ? 0 : 1);
+    return copia.sort((a, b) => peso(a) - peso(b) || a.title.localeCompare(b.title));
+  }
   if (ordem === 'recente') return copia.sort((a, b) => b.createdAt - a.createdAt);
   return copia.sort((a, b) => a.title.localeCompare(b.title));
 }
@@ -101,15 +111,18 @@ export default function App() {
   // em ingles costuma ser salva com o titulo ja traduzido, entao procurar pelo
   // nome original nao encontra nada.
   const [recipeSortOrder, setRecipeSortOrder] = useState<OrdemReceitas>(
-    (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'random',
+    (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'popular',
   );
 
-  const [viewHistory, setViewHistory] = useState<{ view: ViewState; scrollPos: number }[]>([]);
+  // `path` e a URL que a tela tinha ao ser empilhada (null = tela sem endereco
+  // proprio, como os formularios). Serve para o "voltar" saber se pode usar o
+  // historico do navegador.
+  const [viewHistory, setViewHistory] = useState<{ view: ViewState; scrollPos: number; path: string | null }[]>([]);
 
   const pushView = (nextView: ViewState) => {
     // Salva a posição de rolagem atual antes de mudar de tela (MEXI AQUI)
     const currentScroll = window.scrollY;
-    setViewHistory(prev => [...prev, { view: viewState, scrollPos: currentScroll }]);
+    setViewHistory(prev => [...prev, { view: viewState, scrollPos: currentScroll, path: currentPath() }]);
     setViewState(nextView);
     // Rola para o topo apenas ao entrar em uma nova tela (MEXI AQUI)
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -119,6 +132,13 @@ export default function App() {
   const popView = () => {
     if (viewHistory.length > 0) {
       const lastEntry = viewHistory[viewHistory.length - 1];
+      // Entre duas telas com URL propria, voltar e voltar no navegador: o
+      // handler de popstate restaura a tela e a rolagem. Assim a pilha do
+      // navegador nao cresce a cada clique em "voltar".
+      if (lastEntry.path !== null && currentPath() !== null) {
+        history.back();
+        return;
+      }
       setViewHistory(prev => prev.slice(0, -1));
       setViewState(lastEntry.view);
       
@@ -140,6 +160,10 @@ export default function App() {
   const [preMadeType, setPreMadeType] = useState<'liquor' | 'syrup'>('syrup');
   const [isLoading, setIsLoading] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  // O botao flutuante some enquanto estiver por cima de um card (data-card) e
+  // volta no proximo espaco livre, para nunca esconder o conteudo.
+  const [scrollTopSobreCard, setScrollTopSobreCard] = useState(false);
+  const scrollTopRef = useRef<HTMLButtonElement>(null);
   const [logoError, setLogoError] = useState(false);
   const [isMaster, setIsMaster] = useState(false);
   // Visitante com conta: pode favoritar, mas nao ve as telas de edicao.
@@ -161,9 +185,177 @@ export default function App() {
   const [visibleLiqueurs, setVisibleLiqueurs] = useState(6);
   const [visibleSyrups, setVisibleSyrups] = useState(6);
 
+  // ---------------------------------------------------------------------
+  // Rotas: o App segue guiado por `viewState`; a URL e um espelho dele.
+  //  - estado -> URL: o efeito mais abaixo faz pushState/replaceState;
+  //  - URL -> estado: `applyRoute`, na carga inicial e no popstate
+  //    (botoes voltar/avancar do navegador).
+  // Os slugs saem do titulo (utils/slug.ts), sem coluna nova no banco.
+  // ---------------------------------------------------------------------
+  const recipeSlugs = useMemo(() => buildSlugMap(recipes, r => r.title, r => r.category), [recipes]);
+  const liqueurSlugs = useMemo(() => buildSlugMap(liqueurs, l => l.title), [liqueurs]);
+  const syrupSlugs = useMemo(() => buildSlugMap(syrups, s => s.title), [syrups]);
+  const ingredientSlugs = useMemo(() => buildSlugMap(ingredients, i => i.name, i => i.category), [ingredients]);
+
+  // Endereco da tela atual (null = tela sem URL propria, como os formularios).
+  const currentPath = (): string | null => buildPath(viewState, {
+    recipeSlug: selectedRecipe ? recipeSlugs.byId.get(String(selectedRecipe.id)) : undefined,
+    preMadeSlug: selectedPreMade
+      ? (viewState === 'LIQUOR_DETAIL' ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id))
+      : undefined,
+    ingredientSlug: selectedIngredient ? ingredientSlugs.byId.get(String(selectedIngredient.id)) : undefined,
+    category: activeCategory,
+    q: searchQuery.trim() ? searchQuery : undefined,
+  });
+
+  const routeReady = useRef(false);
+  const prevPathKey = useRef('');
+  // O listener de popstate e registrado uma vez so; este ref entrega a ele os
+  // dados da renderizacao mais recente.
+  const navRef = useRef<{
+    recipeSlugs: SlugMap<DrinkRecipe>;
+    liqueurSlugs: SlugMap<BasePreparation>;
+    syrupSlugs: SlugMap<BasePreparation>;
+    ingredientSlugs: SlugMap<IngredientItem>;
+    viewHistory: { view: ViewState; scrollPos: number; path: string | null }[];
+  } | null>(null);
+  navRef.current = { recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs, viewHistory };
+
+  // URL -> estado. Endereco desconhecido ou slug que nao existe volta para a home.
+  const applyRoute = (route: ParsedRoute | null, restoreScroll?: number) => {
+    const nav = navRef.current!;
+    let valido = route !== null;
+
+    if (route) {
+      if (route.view === 'DETAIL') {
+        const r = nav.recipeSlugs.bySlug.get(route.slug!);
+        if (r) setSelectedRecipe(r); else valido = false;
+      } else if (route.view === 'LIQUOR_DETAIL') {
+        const l = nav.liqueurSlugs.bySlug.get(route.slug!);
+        if (l) { setSelectedPreMade(l); setPreMadeType('liquor'); } else valido = false;
+      } else if (route.view === 'SYRUP_DETAIL') {
+        const s = nav.syrupSlugs.bySlug.get(route.slug!);
+        if (s) { setSelectedPreMade(s); setPreMadeType('syrup'); } else valido = false;
+      } else if (route.view === 'INGREDIENT_DETAIL') {
+        const i = nav.ingredientSlugs.bySlug.get(route.slug!);
+        if (i) setSelectedIngredient(i); else valido = false;
+      }
+    }
+
+    if (!valido || !route) {
+      history.replaceState(null, '', '/');
+      prevPathKey.current = '/';
+      setViewState('LIST');
+      setSearchQuery('');
+      setActiveCategory('Todos');
+    } else {
+      setViewState(route.view);
+      if (route.view === 'LIST') {
+        setSearchQuery(route.q ?? '');
+        setActiveCategory(route.category ?? 'Todos');
+      }
+    }
+
+    setIsMobileMenuOpen(false);
+    if (restoreScroll !== undefined) {
+      setTimeout(() => window.scrollTo({ top: restoreScroll, behavior: 'instant' }), 30);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
+  // Estado -> URL. Tela nova empilha no historico do navegador; mudar so a
+  // busca dentro da mesma tela apenas troca a entrada atual (senao cada letra
+  // digitada viraria um passo de "voltar").
+  useEffect(() => {
+    if (!routeReady.current) return;
+    const path = currentPath();
+    if (path === null) return;
+    const key = path.split('?')[0];
+    const mudouTela = prevPathKey.current !== key;
+    prevPathKey.current = key;
+    if (path === window.location.pathname + window.location.search) return;
+    if (mudouTela) window.history.pushState(null, '', path);
+    else window.history.replaceState(null, '', path);
+  }, [viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery, recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs]);
+
+  // Title, description, Open Graph e canonical acompanham a tela atual (as
+  // paginas pre-renderizadas ja nascem com eles; aqui cobre a navegacao
+  // dentro do SPA e o ambiente de desenvolvimento).
+  useEffect(() => {
+    if (!routeReady.current) return;
+    const path = currentPath();
+    if (path === null) return;
+    const base = path.split('?')[0];
+    if (viewState === 'DETAIL' && selectedRecipe) {
+      applyMeta(recipeMeta(selectedRecipe, recipeSlugs.byId.get(String(selectedRecipe.id)) || ''));
+    } else if ((viewState === 'LIQUOR_DETAIL' || viewState === 'SYRUP_DETAIL') && selectedPreMade) {
+      const liquor = viewState === 'LIQUOR_DETAIL';
+      applyMeta(preMadeMeta(liquor ? 'licores' : 'xaropes', selectedPreMade, (liquor ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id)) || ''));
+    } else if (viewState === 'INGREDIENT_DETAIL' && selectedIngredient) {
+      applyMeta(ingredientMeta(selectedIngredient, ingredientSlugs.byId.get(String(selectedIngredient.id)) || ''));
+    } else {
+      // Home, /busca e /receitas/categoria/* usam os dados da home; as demais listas, os seus.
+      applyMeta(STATIC_META[base] || STATIC_META['/']);
+    }
+  }, [isLoading, viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery]);
+
+  // Carga inicial: com os dados prontos, abre o endereco em que a pessoa
+  // chegou (ex.: /receitas/negroni).
+  useEffect(() => {
+    if (isLoading || routeReady.current) return;
+    routeReady.current = true;
+    const route = parseRoute(window.location.pathname, window.location.search);
+    if (route && route.view === 'LIST' && !route.q && !route.category && window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/'); // /receitas e /busca vazia -> /
+    }
+    prevPathKey.current = window.location.pathname.replace(/\/+$/, '') || '/';
+    applyRoute(route);
+  }, [isLoading]);
+
+  // Voltar/avancar do navegador. A rolagem e restaurada por nos (a da pagina
+  // ficaria errada porque o conteudo troca sem recarregar).
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    const onPop = () => {
+      if (!routeReady.current) return;
+      const route = parseRoute(window.location.pathname, window.location.search);
+      const aqui = window.location.pathname + window.location.search;
+      const hist = navRef.current!.viewHistory;
+      const ultimo = hist[hist.length - 1];
+      if (ultimo && ultimo.path === aqui) {
+        setViewHistory(prev => prev.slice(0, -1));
+        prevPathKey.current = aqui.split('?')[0];
+        applyRoute(route, ultimo.scrollPos);
+      } else {
+        prevPathKey.current = aqui.split('?')[0];
+        applyRoute(route);
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   useEffect(() => {
     loadData();
-    const handleScroll = () => setShowScrollTop(window.scrollY > 300);
+    let quadro = 0;
+    const verificarSobreposicao = () => {
+      quadro = 0;
+      const b = scrollTopRef.current?.getBoundingClientRect();
+      if (!b) return;
+      const pontos: [number, number][] = [
+        [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2],
+        [b.right - 2, b.bottom - 2], [b.left + b.width / 2, b.top + b.height / 2],
+      ];
+      const sobre = pontos.some(([x, y]) =>
+        document.elementsFromPoint(x, y).some(el => !!(el as HTMLElement).closest?.('[data-card]')));
+      setScrollTopSobreCard(sobre);
+    };
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+      if (!quadro) quadro = requestAnimationFrame(verificarSobreposicao);
+    };
+    window.addEventListener('resize', handleScroll);
     window.addEventListener('scroll', handleScroll);
 
     // O modo admin segue a sessao do Supabase Auth, nao mais uma marca no
@@ -188,6 +380,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
       cancelarEscuta();
       cancelarRecuperacao();
     };
@@ -207,7 +400,7 @@ export default function App() {
         getSponsors().catch(() => [])
       ]);
 
-      const ordemSalva = (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'random';
+      const ordemSalva = (localStorage.getItem('mixology_recipe_sort') as OrdemReceitas) || 'popular';
       const sortedRecipes = ordenarReceitas(r, ordemSalva);
       setRecipes(sortedRecipes);
 
@@ -231,7 +424,7 @@ export default function App() {
   
   // Percorre as tres ordens em ciclo: aleatoria -> alfabetica -> recentes.
   const toggleRecipeSort = () => {
-    const ciclo: OrdemReceitas[] = ['random', 'alpha', 'recente'];
+    const ciclo: OrdemReceitas[] = ['popular', 'random', 'alpha', 'recente'];
     const newOrder = ciclo[(ciclo.indexOf(recipeSortOrder) + 1) % ciclo.length];
     setRecipeSortOrder(newOrder);
     localStorage.setItem('mixology_recipe_sort', newOrder);
@@ -242,11 +435,12 @@ export default function App() {
   // antes dizia "Ordenar Alfabeticamente" enquanto ja estava em ordem
   // alfabetica, o que confunde sobre o estado atual da lista.
   const rotuloOrdem: Record<OrdemReceitas, string> = {
+    popular: t('common.sort_popular'),
     random: t('common.sort_random'),
     alpha: t('common.sort_alpha'),
     recente: t('common.sort_recent'),
   };
-  const IconeOrdem = recipeSortOrder === 'random' ? Shuffle : recipeSortOrder === 'alpha' ? ArrowDownAZ : Clock;
+  const IconeOrdem = recipeSortOrder === 'popular' ? Star : recipeSortOrder === 'random' ? Shuffle : recipeSortOrder === 'alpha' ? ArrowDownAZ : Clock;
 
   const handleImportData = async (data: any[]) => {
     if (!importModalType) return;
@@ -819,12 +1013,12 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="mt-16 py-10 border-y border-brand-100/30 overflow-hidden">
+                  <div className={`mt-16 py-10 border-y border-brand-100/30 overflow-hidden ${sponsors.some(sp => sp.visible !== false) ? '' : 'hidden'}`}>
                     <div className="flex flex-col items-center mb-6">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">{t('common.sponsors_title')}</span>
                     </div>
                     <div className="relative flex overflow-x-auto no-scrollbar gap-12 items-center justify-start px-12 py-4">
-                       {sponsors.map(sponsor => (
+                       {sponsors.filter(s => s.visible !== false).map(sponsor => (
                          <a 
                            key={sponsor.id} 
                            href={sponsor.link} 
@@ -837,6 +1031,13 @@ export default function App() {
                              src={sponsor.logo} 
                              alt={sponsor.name} 
                              className="h-10 md:h-12 w-auto object-contain"
+                             // Logo antigo (.png) que hoje existe como .webp; se nem assim
+                             // carregar, some o item em vez de mostrar imagem quebrada.
+                             onError={(e) => {
+                               const el = e.currentTarget;
+                               if (/.png$/i.test(el.src) && !el.dataset.tentou) { el.dataset.tentou = '1'; el.src = el.src.replace(/.png$/i, '.webp'); }
+                               else if (el.parentElement) el.parentElement.style.display = 'none';
+                             }}
                            />
                          </a>
                        ))}
@@ -991,11 +1192,11 @@ export default function App() {
         <footer className="border-t border-brand-100 bg-white py-8 mt-auto text-slate-600">
           <div className="container mx-auto px-4 text-center">
             <p className="font-bold mb-1 text-brand-700 text-lg">MyFirstCocktail</p>
-            <p className="text-slate-400 text-sm">© 2025 - {t('common.footer_made_with')}</p>
+            <p className="text-slate-400 text-sm">© {new Date().getFullYear()} - {t('common.footer_made_with')}</p>
           </div>
         </footer>
 
-        <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-8 right-8 z-50 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'}`}><ArrowUp size={24} /></button>
+        <button ref={scrollTopRef} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-8 right-8 z-50 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${!showScrollTop ? 'opacity-0 translate-y-10 pointer-events-none' : scrollTopSobreCard ? 'opacity-0 pointer-events-none' : 'opacity-100 translate-y-0'}`}><ArrowUp size={24} /></button>
       </div>
       {/* Quem e admin e quem e visitante sai da propria sessao, via aoMudarSessao. */}
       {showLoginModal && <LoginModal motivo={motivoLogin} onLogin={() => setShowLoginModal(false)} onClose={() => { setShowLoginModal(false); setMotivoLogin(undefined); }} />}

@@ -111,7 +111,7 @@ export const GlassGuide: React.FC<GlassGuideProps> = ({ glasses, onBack, onSave,
                 {glass.name}
               </h3>
               <p className="text-slate-700 text-xs md:text-sm font-medium">
-                "{glass.technicalName}". 
+                {glass.technicalName && <>"{glass.technicalName}".</>}
                 <span className="block mt-0.5 text-slate-500 font-normal">
                   {t('glasses.capacity_range', { oz: glass.capacityOz, ml: glass.capacityMl })}
                 </span>

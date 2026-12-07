@@ -34,7 +34,8 @@ function toTitleCase(str: string): string {
  * manualmente) é retornado como veio.
  */
 export function formatAuthorDisplay(author?: string | null): string {
-  if (!author) return '';
+  // Receita sem autor, ou com o antigo padrao "Internet", e conteudo do proprio site.
+  if (!author || author.trim().toLowerCase() === 'internet') return 'MyFirstCocktail';
 
   try {
     const url = new URL(author);

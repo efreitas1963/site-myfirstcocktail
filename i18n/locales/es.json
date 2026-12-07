@@ -49,6 +49,7 @@
     "sponsors_manage": "Socios",
     "sort_random": "Orden aleatorio",
     "sort_alpha": "Orden alfabético",
+    "sort_popular": "Más populares",
     "sort_recent": "Más recientes",
     "sort_cycle": "clic para cambiar"
   },
@@ -296,6 +297,8 @@
     "field_link": "Enlace del sitio",
     "error_upload": "No se pudo subir la imagen. Intentalo de nuevo.",
     "error_save": "No se pudieron guardar los socios.",
+    "show_on_site": "Mostrar en el sitio",
+    "visibility_unavailable": "Para que mostrar u ocultar valga para todos los visitantes, falta crear la columna en la base de datos (scripts/sql/sponsors-visivel.sql). Mientras tanto, todos siguen visibles.",
     "hint_upload": "Formatos aceptados: PNG, JPG, SVG y WebP. Se recomiendan logos con fondo transparente."
   }
 }

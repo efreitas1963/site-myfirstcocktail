@@ -23,7 +23,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
   const [showCardPicker, setShowCardPicker] = useState(false);
   if (!recipe) return null;
 
-  const authorDisplay = formatAuthorDisplay(recipe.author) || 'Internet';
+  const authorDisplay = formatAuthorDisplay(recipe.author) || 'MyFirstCocktail';
 
   const handleGenerateCard = () => setShowCardPicker(true);
 
