@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSlugMap } from '../utils/slug.ts';
+import { collectEntries, buildSitemapFiles } from '../utils/sitemap.ts';
 import { headHtml, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META, PageMeta } from '../utils/seoMeta.ts';
 import {
   renderRecipe, renderPreMade, renderIngredient, renderList, renderGlasses,
@@ -122,6 +123,14 @@ async function main() {
     ingredients.map(x => ({ slug: is.byId.get(x.id)!, title: x.name, imageUrl: x.imageUrl }))
       .sort((a, b) => a.title.localeCompare(b.title))), STATIC_META['/ingredientes']);
   pagina('/copos', renderGlasses(), STATIC_META['/copos']);
+
+  // Na Vercel o sitemap vem de api/sitemap.ts (sempre atual); um arquivo estatico
+  // em dist/ passaria na frente da rota. Fora dela (teste local), grava o arquivo.
+  if (!process.env.VERCEL) {
+    const arquivos = buildSitemapFiles(await collectEntries(supabase as any));
+    for (const [nome, xml] of Object.entries(arquivos)) writeFileSync(join(DIST, nome), xml);
+    console.log(`[prerender] sitemap: ${Object.keys(arquivos).join(', ')}`);
+  }
 
   console.log(`[prerender] ${total} paginas geradas em ${DIST}/ (${recipes.length} receitas, ${liqueurs.length} licores, ${syrups.length} xaropes, ${ingredients.length} ingredientes)`);
 }
