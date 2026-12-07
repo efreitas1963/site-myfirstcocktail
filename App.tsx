@@ -1013,12 +1013,12 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="mt-16 py-10 border-y border-brand-100/30 overflow-hidden">
+                  <div className={`mt-16 py-10 border-y border-brand-100/30 overflow-hidden ${sponsors.some(sp => sp.visible !== false) ? '' : 'hidden'}`}>
                     <div className="flex flex-col items-center mb-6">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">{t('common.sponsors_title')}</span>
                     </div>
                     <div className="relative flex overflow-x-auto no-scrollbar gap-12 items-center justify-start px-12 py-4">
-                       {sponsors.map(sponsor => (
+                       {sponsors.filter(s => s.visible !== false).map(sponsor => (
                          <a 
                            key={sponsor.id} 
                            href={sponsor.link} 

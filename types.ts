@@ -75,6 +75,8 @@ export interface Sponsor {
   logo: string;
   link: string;
   sortOrder: number;
+  // false = fica cadastrado mas nao aparece no site. Ausente = mostrar.
+  visible?: boolean;
 }
 
 export type ViewState = 

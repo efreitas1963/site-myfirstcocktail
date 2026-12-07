@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { ArrowLeft, Plus, Trash2, Save, Image as ImageIcon, Loader2, Handshake, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react';
 import { Sponsor } from '../types';
-import { uploadSponsorLogo } from '../services/supabaseService';
+import { uploadSponsorLogo, sponsorsSuportaVisibilidade } from '../services/supabaseService';
 import { useTranslation } from 'react-i18next';
 
 interface SponsorManagerProps {
@@ -24,6 +24,10 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
 
   const updateItem = (id: string, field: keyof Sponsor, value: string) => {
     setItems(prev => prev.map(it => (it.id === id ? { ...it, [field]: value } : it)));
+  };
+
+  const toggleVisible = (id: string) => {
+    setItems(prev => prev.map(it => (it.id === id ? { ...it, visible: it.visible === false } : it)));
   };
 
   const handleFileUpload = async (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,6 +134,13 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
         </div>
       )}
 
+      {!sponsorsSuportaVisibilidade() && (
+        <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-4 py-3 text-sm font-bold">
+          <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+          <span>{t('sponsors.visibility_unavailable')}</span>
+        </div>
+      )}
+
       {items.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
           <Handshake size={48} className="mx-auto mb-4 text-slate-200" />
@@ -214,6 +225,16 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
                   />
                 </div>
               </div>
+
+              <label className="flex items-center gap-2 self-end md:self-center text-xs font-bold text-slate-600 cursor-pointer select-none flex-shrink-0" title={t('sponsors.show_on_site')}>
+                <input
+                  type="checkbox"
+                  checked={item.visible !== false}
+                  onChange={() => toggleVisible(item.id)}
+                  className="w-4 h-4 accent-purple-600"
+                />
+                {t('sponsors.show_on_site')}
+              </label>
 
               <button
                 onClick={() => handleRemove(item.id)}

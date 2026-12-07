@@ -379,6 +379,11 @@ export async function uploadSponsorLogo(file: File | Blob, filename: string): Pr
   return uploadImagemOtimizada(file, 'apoio-parceiros', filename)
 }
 
+// So existe depois da migracao scripts/sql/sponsors-visivel.sql. Ate la nao
+// podemos enviar a coluna no insert (daria erro) e a tela avisa o admin.
+let sponsorsTemColunaVisible = false
+export const sponsorsSuportaVisibilidade = () => sponsorsTemColunaVisible
+
 export async function getSponsors(): Promise<Sponsor[]> {
   try {
     const { data, error } = await supabase
@@ -387,8 +392,10 @@ export async function getSponsors(): Promise<Sponsor[]> {
       .order('sort_order', { ascending: true })
 
     if (error) throw error
+    sponsorsTemColunaVisible = (data || []).length > 0 && 'visible' in (data as any[])[0]
     return (data || []).map((item: any) => ({
       id: String(item.id),
+      visible: item.visible !== false,
       name: item.name || '',
       logo: mapImageUrl(item.logo),
       link: item.link || '#',
@@ -410,6 +417,7 @@ export async function saveSponsors(sponsors: Sponsor[]): Promise<Sponsor[]> {
     logo: sp.logo || '',
     link: sp.link || '#',
     sort_order: i + 1,
+    ...(sponsorsTemColunaVisible ? { visible: sp.visible !== false } : {}),
   }))
 
   const { data: existing, error: readErr } = await supabase
