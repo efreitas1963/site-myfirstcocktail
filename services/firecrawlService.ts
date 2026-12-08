@@ -1,5 +1,5 @@
 import { Firecrawl } from 'firecrawl';
-import { DrinkRecipe } from '../types';
+import { DrinkRecipe, Difficulty } from '../types';
 
 interface FirecrawlRecipeData {
   title: string;
@@ -30,6 +30,9 @@ export interface ExtractedRecipe {
   method?: 'Batido' | 'Mexido' | 'Montado';
   isAlcoholic?: boolean;
   imageUrl?: string;
+  /** Só quando a página informa; senão fica undefined e vale o padrão do cadastro. */
+  prepTimeMinutes?: number;
+  difficulty?: Difficulty;
 }
 
 // Schema + prompt para o modo "json" do Firecrawl: em vez de regex em cima do
@@ -70,6 +73,11 @@ const RECIPE_SCHEMA = {
     method: { type: 'string', enum: ['Batido', 'Mexido', 'Montado'], description: 'Batido = shaken in a cocktail shaker; Mexido = stirred with a bar spoon; Montado = built/poured directly, no shaking or stirring' },
     isAlcoholic: { type: 'boolean', description: 'true if any ingredient contains alcohol (spirits, liqueurs, wine, beer, bitters with alcohol, etc), false if the recipe is entirely non-alcoholic (mocktail)' },
     imageUrl: { type: 'string', description: 'URL of the main photo of the finished drink, empty string if none found' },
+    // Tempo e dificuldade só valem se a PÁGINA os informa. Sem essa trava o LLM
+    // "chuta" um valor plausível para toda receita, e o site passaria a exibir
+    // um dado inventado como se fosse da fonte.
+    prepTimeMinutes: { type: 'integer', description: 'Time to make the drink, in minutes, ONLY if the page explicitly states it (prep time, or total time if that is the only one given). Convert hours to minutes. Use 0 if the page does not state any time. Never guess or estimate.' },
+    difficulty: { type: 'string', enum: ['Fácil', 'Média', 'Difícil', ''], description: 'Difficulty level ONLY if the page explicitly states one (e.g. "Easy"/"Beginner"/"Simple"/"Fácil" = Fácil; "Medium"/"Intermediate"/"Média" = Média; "Hard"/"Advanced"/"Difícil" = Difícil). Use an empty string if the page does not state a difficulty. Never infer it from the number of ingredients or steps.' },
   },
   required: ['title', 'ingredients', 'instructions'],
 };
@@ -82,6 +90,12 @@ const RECIPE_PROMPT =
   'EXACTLY as written on the page, in its original language, because a drink name is a proper name. ' +
   'Ignore navigation, ads, discounts, related products, comments, equipment lists, and any other ' +
   'content that is not the recipe itself.';
+
+/** Aceita só minutos inteiros plausíveis (1–240); 0, vazio ou lixo viram undefined. */
+export function sanitizePrepTime(value: unknown): number | undefined {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= 1 && n <= 240 ? n : undefined;
+}
 
 /**
  * Extrai uma receita estruturada (título, ingredientes, modo de preparo,
@@ -125,6 +139,8 @@ export async function scrapeAndExtractRecipe(url: string): Promise<ExtractedReci
       method: (['Batido', 'Mexido', 'Montado'] as const).includes(data.method) ? data.method : undefined,
       isAlcoholic: typeof data.isAlcoholic === 'boolean' ? data.isAlcoholic : undefined,
       imageUrl: data.imageUrl || result?.metadata?.ogImage || undefined,
+      prepTimeMinutes: sanitizePrepTime(data.prepTimeMinutes),
+      difficulty: (['Fácil', 'Média', 'Difícil'] as const).find(d => d === data.difficulty),
     };
   } catch (error: any) {
     console.error('[Firecrawl] Extract error:', {
