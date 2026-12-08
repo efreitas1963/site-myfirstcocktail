@@ -1,8 +1,16 @@
 import React from 'react';
-import { Heart, Wine, User } from 'lucide-react';
+import { Heart, Wine, User, Timer, Gauge } from 'lucide-react';
 import { DrinkRecipe } from '../types.ts';
 import { useTranslation } from 'react-i18next';
 import { formatAuthorDisplay } from '../services/recipeProcessingService';
+
+const BADGE = 'inline-flex items-center gap-1 px-2 py-1 bg-brand-500 backdrop-blur-md border border-white/20 text-white text-[10px] leading-none font-bold rounded-md shadow-sm';
+
+const DIFFICULTY_KEYS: Record<string, string> = {
+  'Fácil': 'difficulty_easy',
+  'Média': 'difficulty_medium',
+  'Difícil': 'difficulty_hard',
+};
 
 interface RecipeCardProps {
   recipe: DrinkRecipe;
@@ -33,14 +41,26 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onToggleFavorite
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
         
         {/* Category & Method Badges - Top Left */}
-        <div className="absolute top-3 left-3 flex gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-500 backdrop-blur-md border border-white/20 text-white text-xs font-bold rounded-lg shadow-sm">
-            <Wine size={12} className="text-brand-300" />
+        <div className="absolute top-3 left-3 right-14 flex flex-wrap gap-1.5">
+          <span className={BADGE}>
+            <Wine size={10} className="text-brand-300" />
             {t(`recipe.categories.${recipe.category}`)}
           </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-500 backdrop-blur-md border border-white/20 text-white text-xs font-bold rounded-lg shadow-sm">
+          <span className={BADGE}>
             {t(`recipe.methods.${recipe.method}`)}
           </span>
+          {recipe.prepTimeMinutes ? (
+            <span className={BADGE}>
+              <Timer size={10} className="text-brand-300" />
+              {t('recipe.prep_time_value', { minutes: recipe.prepTimeMinutes })}
+            </span>
+          ) : null}
+          {recipe.difficulty ? (
+            <span className={BADGE}>
+              <Gauge size={10} className="text-brand-300" />
+              {t(`recipe.${DIFFICULTY_KEYS[recipe.difficulty] ?? 'difficulty_easy'}`)}
+            </span>
+          ) : null}
         </div>
 
         {/* Actions - Top Right */}
