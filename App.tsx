@@ -535,6 +535,10 @@ export default function App() {
         category: (recipe.isAlcoholic === false ? 'Sem Álcool' : 'Alcoólico') as any,
         imageUrl: storedImagePath,
         author: recipe.author || undefined,
+        // Só vêm preenchidos quando a página de origem informa; senão o
+        // saveRecipe aplica o padrão (5 min, Fácil).
+        prepTimeMinutes: recipe.prepTimeMinutes,
+        difficulty: recipe.difficulty,
         isFavorite: false,
         createdAt: Date.now(),
       };
