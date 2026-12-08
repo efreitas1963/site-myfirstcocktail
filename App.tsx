@@ -1017,7 +1017,7 @@ export default function App() {
                     <div className="flex flex-col items-center mb-6">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">{t('common.sponsors_title')}</span>
                     </div>
-                    <div className="relative flex overflow-x-auto no-scrollbar gap-12 items-center justify-start px-12 py-4">
+                    <div className="relative flex overflow-x-auto no-scrollbar gap-12 items-center justify-start px-12 py-4 [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
                        {sponsors.filter(s => s.visible !== false).map(sponsor => (
                          <a 
                            key={sponsor.id} 
