@@ -17,6 +17,8 @@ export interface PreRecipe extends PreItem {
   method: string;
   category: string;
   author?: string;
+  prepTimeMinutes?: number;
+  difficulty?: string;
 }
 
 export interface PrePreMade extends PreItem {
@@ -64,6 +66,8 @@ export function renderRecipe(r: PreRecipe): string {
     r.category && `Categoria: ${r.category}`,
     r.method && `Método: ${r.method}`,
     r.garnish && `Guarnição: ${r.garnish}`,
+    r.prepTimeMinutes && `Tempo de preparo: ${r.prepTimeMinutes} min`,
+    r.difficulty && `Dificuldade: ${r.difficulty}`,
     r.author && `Autor: ${r.author}`,
   ].filter(Boolean) as string[];
   return envolver(

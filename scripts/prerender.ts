@@ -66,6 +66,7 @@ async function main() {
     description: x.description || '', method: x.method || 'Batido', garnish: x.garnish || '',
     author: (x.autor && x.autor.trim().toLowerCase() !== 'internet' ? x.autor : 'MyFirstCocktail'), imageUrl: mapImageUrl(x.imageurl),
     prepTimeMinutes: x.prep_time_minutes ?? undefined,
+    difficulty: x.difficulty ?? undefined,
     ingredients: Array.isArray(x.ingredients) ? x.ingredients : [],
     instructions: Array.isArray(x.instructions) ? x.instructions : [],
   }));
