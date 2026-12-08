@@ -302,6 +302,7 @@
     "field_link": "Website link",
     "error_upload": "Could not upload the image. Please try again.",
     "error_save": "Could not save the partners.",
+    "saved": "Changes saved.",
     "show_on_site": "Show on site",
     "visibility_unavailable": "To make show/hide apply to all visitors, the database column is still missing (scripts/sql/sponsors-visivel.sql). Until then, all partners stay visible.",
     "hint_upload": "Accepted formats: PNG, JPG, SVG and WebP. Transparent logos work best."

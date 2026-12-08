@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, Plus, Trash2, Save, Image as ImageIcon, Loader2, Handshake, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react';
 import { Sponsor } from '../types';
 import { uploadSponsorLogo, sponsorsSuportaVisibilidade } from '../services/supabaseService';
@@ -18,7 +18,19 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  // Depois de salvar, o App devolve a lista gravada (ids/ordem definitivos):
+  // sincroniza a edição com ela para o botão Salvar voltar a ficar desligado.
+  useEffect(() => { setItems(sponsors); }, [sponsors]);
+
+  // Some o aviso "Salvo" depois de alguns segundos ou ao voltar a editar.
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(timer);
+  }, [saved]);
 
   const isDirty = JSON.stringify(items) !== JSON.stringify(sponsors);
 
@@ -78,7 +90,8 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
     setError(null);
     try {
       await onSave(items.map((it, i) => ({ ...it, sortOrder: i + 1 })));
-      onBack();
+      // Permanece na tela de edição; só avisa que salvou.
+      setSaved(true);
     } catch (err: any) {
       console.error(err);
       setError(err?.message || t('sponsors.error_save'));
@@ -126,6 +139,13 @@ export const SponsorManager: React.FC<SponsorManagerProps> = ({ sponsors, onSave
           </button>
         </div>
       </div>
+
+      {saved && !error && (
+        <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-2xl px-4 py-3 text-sm font-bold">
+          <Save size={18} className="flex-shrink-0" />
+          <span>{t('sponsors.saved')}</span>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-sm font-bold">

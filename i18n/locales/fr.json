@@ -302,6 +302,7 @@
     "field_link": "Lien du site",
     "error_upload": "Impossible d’envoyer l’image. Veuillez reessayer.",
     "error_save": "Impossible d’enregistrer les partenaires.",
+    "saved": "Modifications enregistrées.",
     "show_on_site": "Afficher sur le site",
     "visibility_unavailable": "Pour que l'affichage s'applique a tous les visiteurs, la colonne de la base est a creer (scripts/sql/sponsors-visivel.sql). En attendant, tous restent visibles.",
     "hint_upload": "Formats acceptes : PNG, JPG, SVG et WebP. Preferez les logos a fond transparent."
