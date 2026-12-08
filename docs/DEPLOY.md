@@ -41,7 +41,7 @@ Em `.env.local` (local) e no painel da Vercel (produção):
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | endpoint do Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave pública de leitura |
-| `VITE_FIRECRAWL_API_KEY` | import de receitas via Firecrawl (API cloud) |
+| `FIRECRAWL_API_KEY` | import de receitas via Firecrawl (SEM prefixo VITE_: fica só no servidor, lida por api/extract-recipe.ts) |
 
 ## Supabase
 
