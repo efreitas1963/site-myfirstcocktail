@@ -327,7 +327,7 @@ export function WebScraperModal({ isOpen, onClose, onRecipeScraped }: WebScraper
             <ol className="text-left text-gray-700 dark:text-gray-300 space-y-2 text-sm mb-4">
               <li>1. Registre-se em <a href="https://firecrawl.dev" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">firecrawl.dev</a></li>
               <li>2. Copie sua API key</li>
-              <li>3. Adicione ao .env: <code className="bg-gray-200 dark:bg-gray-700 px-1">VITE_FIRECRAWL_API_KEY=fc-...</code></li>
+              <li>3. Crie a variável <code className="bg-gray-200 dark:bg-gray-700 px-1">FIRECRAWL_API_KEY</code> na Vercel</li>
               <li>4. Reinicie o servidor</li>
             </ol>
           </div>

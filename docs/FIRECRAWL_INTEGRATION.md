@@ -46,7 +46,7 @@ https://firecrawl.dev
 Edite `.env.local`:
 
 ```bash
-VITE_FIRECRAWL_API_KEY=fc-seu-api-key-aqui
+FIRECRAWL_API_KEY=fc-seu-api-key-aqui
 ```
 
 ### 3️⃣ Reinicie Servidor Dev
@@ -135,7 +135,7 @@ Upgrade: `https://firecrawl.dev/pricing`
 ## Troubleshooting
 
 ### ❌ "Firecrawl não configurado"
-- Verifique `.env.local` tem `VITE_FIRECRAWL_API_KEY=fc-...`
+- Verifique `.env.local` tem `FIRECRAWL_API_KEY=fc-...`
 - Reinicie `npm run dev`
 - Copie-e-cole corretamente a chave
 
@@ -192,7 +192,7 @@ Quando retornar, para ativar scraping basta:
 ```bash
 # 1. Obter chave em https://firecrawl.dev
 # 2. Adicionar a .env.local
-VITE_FIRECRAWL_API_KEY=fc-...
+FIRECRAWL_API_KEY=fc-...
 
 # 3. Reiniciar servidor
 npm run dev
