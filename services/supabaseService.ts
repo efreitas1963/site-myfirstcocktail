@@ -198,7 +198,10 @@ export async function saveRecipe(recipe: DrinkRecipe) {
       method: recipe.method || 'Batido',
       category: recipe.category || 'Popular',
       imageurl: recipe.imageUrl || '',
-      autor: recipe.author || ''
+      autor: recipe.author || '',
+      // Colunas criadas em scripts/sql/receitas-tempo-dificuldade.sql
+      prep_time_minutes: recipe.prepTimeMinutes && recipe.prepTimeMinutes > 0 ? Math.round(recipe.prepTimeMinutes) : 5,
+      difficulty: ['Fácil', 'Média', 'Difícil'].includes(recipe.difficulty as string) ? recipe.difficulty : 'Fácil'
     }
 
     // For existing recipes, delete old and insert new (RLS blocks UPDATE)

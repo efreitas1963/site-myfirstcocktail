@@ -26,6 +26,8 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
     category: 'Alcoólico',
     imageUrl: '',
     author: 'MyFirstCocktail',
+    prepTimeMinutes: 5,
+    difficulty: 'Fácil',
     isFavorite: false,
     ...initialData
   });
@@ -148,6 +150,18 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
                     <label className="block text-slate-600 text-sm font-medium mb-1">{t('common.method')}</label>
                     <select value={formData.method} onChange={(e) => handleInputChange('method', e.target.value)} className="w-full bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none">
                       {METHODS.map(m => <option key={m} value={m}>{t(`recipe.methods.${m}`)}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-600 text-sm font-medium mb-1">{t('recipe.form_prep_time')}</label>
+                    <input type="number" min={1} max={240} step={1} value={formData.prepTimeMinutes ?? 5} onChange={(e) => handleInputChange('prepTimeMinutes', e.target.value === '' ? 5 : Math.max(1, Math.round(Number(e.target.value))))} className="w-full bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 text-sm font-medium mb-1">{t('recipe.form_difficulty')}</label>
+                    <select value={formData.difficulty ?? 'Fácil'} onChange={(e) => handleInputChange('difficulty', e.target.value)} className="w-full bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none">
+                      {([['Fácil', 'difficulty_easy'], ['Média', 'difficulty_medium'], ['Difícil', 'difficulty_hard']] as const).map(([v, k]) => <option key={v} value={v}>{t(`recipe.${k}`)}</option>)}
                     </select>
                   </div>
                 </div>
