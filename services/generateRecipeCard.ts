@@ -151,6 +151,9 @@ interface CardData {
   method: string;
   category: string;
   author: string;
+  /** "5 min" e "Fácil": dados reais do banco; vazios quando a receita não tem. */
+  prepTime: string;
+  difficulty: string;
   imgSrc: string;
   logoSrc: string;
   watermarkSrc: string;
@@ -166,6 +169,8 @@ function toCardData(recipe: DrinkRecipe, imgSrc: string): CardData {
     method: recipe.method || '',
     category: recipe.category || '',
     author: formatAuthorDisplay(recipe.author) || 'MyFirstCocktail',
+    prepTime: recipe.prepTimeMinutes ? `${recipe.prepTimeMinutes} min` : '',
+    difficulty: recipe.difficulty || '',
     imgSrc,
     // logo.png tem fundo transparente (some no card escuro, serve de marca
     // d'água); logo-512.png tem fundo branco sólido e é a usada no rodapé.
@@ -211,7 +216,7 @@ function buildClaro(d: CardData): string {
       <h1 style="font-family:'Anton',sans-serif;font-size:78px;line-height:1;text-transform:uppercase;margin:0;padding-bottom:22px;color:#17121c;letter-spacing:-.01em;">${escapeHtml(d.title)}</h1>
       <div style="display:flex;align-items:center;gap:10px;margin:0 0 20px;">
         <div style="width:64px;height:5px;background:${ROXO};border-radius:3px;"></div>
-        <span style="font-size:14px;font-weight:700;color:#7b6b88;text-transform:uppercase;letter-spacing:.08em;">${escapeHtml(d.method)} &middot; 1 porção &middot; ${escapeHtml(d.author)}</span>
+        <span style="font-size:14px;font-weight:700;color:#7b6b88;text-transform:uppercase;letter-spacing:.08em;">${[d.method, d.prepTime, d.difficulty, '1 porção', d.author].filter(Boolean).map(escapeHtml).join(' &middot; ')}</span>
       </div>
       <div style="display:flex;gap:30px;flex:1;min-height:0;">
         <div style="width:390px;flex-shrink:0;">
@@ -247,7 +252,7 @@ function buildClaro(d: CardData): string {
 // os dados e dois painéis translúcidos. A marca d'água é um logo grande e
 // único no canto (ladrilhar deixava o fundo visualmente ruidoso).
 function buildEscuro(d: CardData): string {
-  const blocos = [['MÉTODO', d.method], ['RENDE', '1 porção'], ['FONTE', d.author]]
+  const blocos = [['MÉTODO', d.method], ['TEMPO', d.prepTime], ['DIFICULDADE', d.difficulty], ['RENDE', '1 porção'], ['FONTE', d.author]]
     .filter(([, v]) => v)
     .map(([k, v]) => `
       <div style="flex:1;background:linear-gradient(135deg,${ROXO} 0%,#6b1bb0 100%);border-radius:12px;padding:13px 16px;">
@@ -340,7 +345,7 @@ function buildCirculo(d: CardData): string {
       <span style="font-size:14px;line-height:1.45;color:#e8e1ef;">${escapeHtml(s)}</span>
     </div>`).join('');
 
-  const selo = [d.category, d.method].filter(Boolean).join(' &middot; ');
+  const selo = [d.category, d.method, d.prepTime, d.difficulty].filter(Boolean).map(escapeHtml).join(' &middot; ');
 
   return `
   <div style="width:${CARD_W}px;height:${CARD_H}px;position:relative;overflow:hidden;background:linear-gradient(160deg,#2a1240 0%,#15091f 55%,#0b0a0d 100%);font-family:'Poppins',sans-serif;color:#fff;">

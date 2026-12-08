@@ -31,6 +31,15 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
 
   const authorDisplay = formatAuthorDisplay(recipe.author) || 'MyFirstCocktail';
 
+  // Linha de metadados da impressão e da imagem compartilhada:
+  // Categoria • Método • Tempo • Dificuldade (os dois últimos só se existirem).
+  const metaLine = [
+    t(`recipe.categories.${recipe.category}`),
+    t(`recipe.methods.${recipe.method}`),
+    recipe.prepTimeMinutes ? t('recipe.prep_time_value', { minutes: recipe.prepTimeMinutes }) : '',
+    recipe.difficulty ? t(`recipe.${DIFFICULTY_KEYS[recipe.difficulty] ?? 'difficulty_easy'}`) : '',
+  ].filter(Boolean).join(' • ');
+
   const handleGenerateCard = () => setShowCardPicker(true);
 
   const handleDelete = () => {
@@ -71,7 +80,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
         <div style="text-align: center; border-bottom: 2px solid #f3e8ff; padding-bottom: 30px; margin-bottom: 40px;">
           <h1 style="font-size: 36px; margin: 0 0 10px 0; color: #7e22ce;">${recipe.title}</h1>
           <div style="font-size: 14px; color: #78716c; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;">
-            ${t(`recipe.categories.${recipe.category}`)} • ${t(`recipe.methods.${recipe.method}`)} • ${t('common.by')} ${authorDisplay}
+            ${metaLine} • ${t('common.by')} ${authorDisplay}
           </div>
         </div>
         ${recipe.description ? `<div style="font-style: italic; color: #444; margin-bottom: 30px; font-size: 16px;">${recipe.description}</div>` : ''}
@@ -245,7 +254,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
 
         <div class="header">
           <h1 class="title">${recipe.title}</h1>
-          <div class="meta">${t(`recipe.categories.${recipe.category}`)} • ${t(`recipe.methods.${recipe.method}`)} • ${t('common.by')} ${authorDisplay}</div>
+          <div class="meta">${metaLine} • ${t('common.by')} ${authorDisplay}</div>
         </div>
 
         <div class="description">${recipe.description}</div>
