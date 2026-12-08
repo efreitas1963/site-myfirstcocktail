@@ -1,0 +1,24 @@
+name: Deploy diário (Vercel)
+
+# Refaz o build na Vercel todo dia para que receitas, licores, xaropes e
+# ingredientes novos ganhem a página pré-renderizada (HTML pronto para o Google).
+# Requer o secret VERCEL_DEPLOY_HOOK_URL (URL do Deploy Hook criado na Vercel).
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # 07:00 UTC = 04:00 em Brasília
+  workflow_dispatch: # permite rodar manualmente na aba Actions
+
+jobs:
+  trigger-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy hook da Vercel
+        env:
+          HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK_URL" ]; then
+            echo "Secret VERCEL_DEPLOY_HOOK_URL não configurado" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK_URL"
