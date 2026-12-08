@@ -70,6 +70,7 @@
     "form_author_placeholder": "Bsp: Internet oder Name des Barkeepers",
     "form_prep_time": "Zubereitungszeit (Min.)",
         "form_difficulty": "Schwierigkeit",
+        "prep_time_value": "{{minutes}} Min.",
         "difficulty_easy": "Einfach",
         "difficulty_medium": "Mittel",
         "difficulty_hard": "Schwer",
