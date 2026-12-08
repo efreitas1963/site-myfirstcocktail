@@ -70,6 +70,7 @@
     "form_author_placeholder": "Ex: Internet or Bartender Name",
     "form_prep_time": "Prep time (min)",
         "form_difficulty": "Difficulty",
+        "prep_time_value": "{{minutes}} min",
         "difficulty_easy": "Easy",
         "difficulty_medium": "Medium",
         "difficulty_hard": "Hard",

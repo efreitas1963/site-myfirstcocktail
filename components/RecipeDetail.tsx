@@ -1,12 +1,18 @@
 
 import React, { useState } from 'react';
 // INCLUSÃO: Importando o ícone Share2 para o botão de compartilhar
-import { ArrowLeft, Clock, GlassWater, CheckCircle2, Edit3, User, Trash2, Printer, Share2, ImageDown, Loader2 } from 'lucide-react';
+import { ArrowLeft, Clock, Timer, Gauge, GlassWater, CheckCircle2, Edit3, User, Trash2, Printer, Share2, ImageDown, Loader2 } from 'lucide-react';
 import { DrinkRecipe } from '../types.ts';
 import { useTranslation } from 'react-i18next';
 import html2canvas from 'html2canvas';
 import { formatAuthorDisplay } from '../services/recipeProcessingService';
 import { CardModelPicker } from './CardModelPicker.tsx';
+
+const DIFFICULTY_KEYS: Record<string, string> = {
+  'Fácil': 'difficulty_easy',
+  'Média': 'difficulty_medium',
+  'Difícil': 'difficulty_hard',
+};
 
 interface RecipeDetailProps {
   recipe: DrinkRecipe;
@@ -343,7 +349,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
         </div>
 
         <div className="absolute bottom-0 left-0 right-0 p-8">
-          <div className="flex gap-2 mb-3">
+          <div className="flex flex-wrap gap-2 mb-3">
              <span className="px-3 py-1 text-sm font-semibold bg-brand-500 text-white rounded-full">
               {t(`recipe.categories.${recipe.category}`)}
             </span>
@@ -354,6 +360,18 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
               <User size={12} />
               {authorDisplay}
             </span>
+            {recipe.prepTimeMinutes ? (
+              <span className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold bg-brand-500 backdrop-blur text-white rounded-full border border-white/10">
+                <Timer size={12} />
+                {t('recipe.prep_time_value', { minutes: recipe.prepTimeMinutes })}
+              </span>
+            ) : null}
+            {recipe.difficulty ? (
+              <span className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold bg-brand-500 backdrop-blur text-white rounded-full border border-white/10">
+                <Gauge size={12} />
+                {t(`recipe.${DIFFICULTY_KEYS[recipe.difficulty] ?? 'difficulty_easy'}`)}
+              </span>
+            ) : null}
           </div>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 shadow-sm drop-shadow-md">{recipe.title}</h1>
           <p className="text-slate-100 text-sm max-w-2xl leading-relaxed drop-shadow-sm">{recipe.description}</p>
