@@ -6,7 +6,9 @@ name: Deploy diário (Vercel)
 
 on:
   schedule:
-    - cron: "0 7 * * *" # 07:00 UTC = 04:00 em Brasília
+    # 07:23 UTC = 04:23 em Brasília. Minuto fora do horário cheio: o GitHub
+    # atrasa ou pula agendamentos marcados em ":00" quando a fila está cheia.
+    - cron: "23 7 * * *"
   workflow_dispatch: # permite rodar manualmente na aba Actions
 
 jobs:
