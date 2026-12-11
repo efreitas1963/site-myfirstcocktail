@@ -5,6 +5,6 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap?file=sitemap.xml" },
     { "source": "/sitemap_index.xml", "destination": "/api/sitemap?file=sitemap_index.xml" },
     { "source": "/sitemap-:n.xml", "destination": "/api/sitemap?file=sitemap-:n.xml" },
-    { "source": "/((?!api/|.*\\..*).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|.*\\..*).*)", "destination": "/api/pagina?path=/$1" }
   ]
 }
