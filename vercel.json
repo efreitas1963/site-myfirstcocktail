@@ -6,5 +6,8 @@
     { "source": "/sitemap_index.xml", "destination": "/api/sitemap?file=sitemap_index.xml" },
     { "source": "/sitemap-:n.xml", "destination": "/api/sitemap?file=sitemap-:n.xml" },
     { "source": "/((?!api/|.*\\..*).*)", "destination": "/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/cron-deploy", "schedule": "23 7 * * *" }
   ]
 }
