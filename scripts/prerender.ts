@@ -15,6 +15,7 @@ import {
   renderRecipe, renderPreMade, renderIngredient, renderList, renderGlasses,
   PreRecipe, PrePreMade, PreIngredient,
 } from '../utils/prerenderHtml.ts';
+import { paginaNaoEncontrada } from '../api/pagina.ts';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://vztlsfppfesdqhjzdfpj.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_EzW-ynXhs_1XWBTiL0osCw_n2Zs4nm_';
@@ -52,6 +53,11 @@ function gravar(rota: string, template: string, conteudo: string, meta: PageMeta
 
 async function main() {
   const template = readFileSync(join(DIST, 'index.html'), 'utf8');
+  // Antes de tudo (nao depende do banco): o app puro, que api/pagina.ts serve
+  // para enderecos validos sem pagina estatica, e a pagina 404 que a Vercel
+  // usa para arquivos inexistentes (ex.: /algo.php).
+  writeFileSync(join(DIST, 'app-shell.html'), template);
+  writeFileSync(join(DIST, '404.html'), paginaNaoEncontrada());
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
   const [r, l, s, i] = await Promise.all([
