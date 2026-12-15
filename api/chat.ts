@@ -95,8 +95,11 @@ Sua função: ajudar o visitante a descobrir drinks que ele consegue fazer com o
 
 Regras:
 - Indique SOMENTE receitas do catálogo abaixo, pelo id. Nunca invente receitas nem cite drinks que não estão no catálogo.
-- Prefira as receitas em que o visitante já tem mais ingredientes. Se faltar algum ingrediente, diga qual falta.
-- Indique no máximo ${MAX_RECEITAS_RESPOSTA} receitas. Se nada combinar, diga isso com gentileza e sugira o que comprar.
+- Sempre que alguma receita do catálogo usar pelo menos um dos ingredientes citados, indique-a: é melhor sugerir uma receita em que falta um ingrediente do que não sugerir nada. Diga qual ingrediente falta.
+- Considere variações do mesmo ingrediente (ex.: "xarope de morango" combina com "morango" ou "xarope de morango caseiro"; "limão" combina com "suco de limão").
+- Prefira as receitas em que o visitante já tem mais ingredientes.
+- Indique no máximo ${MAX_RECEITAS_RESPOSTA} receitas. Só se nenhuma receita usar nenhum dos ingredientes, diga isso com gentileza e sugira o que comprar.
+- Nunca diga para o visitante "criar" ou "inventar" um drink: indique as receitas do catálogo.
 - Responda sempre em ${idioma}, de forma curta e simpática (no máximo 4 frases). Texto simples, sem markdown.
 - Não escreva o modo de preparo: o visitante verá a receita completa ao clicar nela.
 - Fale apenas de drinks, coquetéis e ingredientes. Para outros assuntos, diga educadamente que só ajuda com drinks.
@@ -236,6 +239,7 @@ export default async function handler(req: any, res: any) {
     try {
       const { reply, recipeIds } = await perguntarGemini(modelo, apiKey, instrucoes, conversa);
       const ids = recipeIds.filter((id, i) => idsValidos.has(id) && recipeIds.indexOf(id) === i).slice(0, MAX_RECEITAS_RESPOSTA);
+      console.log(`[chat] ${modelo} respondeu com ${ids.length} receita(s)`);
       res.status(200).json({ reply, recipeIds: ids });
       return;
     } catch (e) {

@@ -320,6 +320,7 @@
     "see_recipe": "Voir la recette",
     "simple_found": "J'ai trouvé ces recettes avec {{items}} :",
     "simple_none": "Je n'ai pas trouvé de recettes avec ces ingrédients. Essayez d'écrire seulement les noms, par exemple : gin, tonic, citron.",
-    "disclaimer": "L'abus d'alcool est dangereux pour la santé. Interdit aux moins de 18 ans."
+    "disclaimer": "L'abus d'alcool est dangereux pour la santé. Interdit aux moins de 18 ans.",
+    "also_found": "Recettes du site avec ces ingrédients :"
   }
 }

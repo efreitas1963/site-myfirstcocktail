@@ -320,6 +320,7 @@
     "see_recipe": "Ver receta",
     "simple_found": "Encontré estas recetas con {{items}}:",
     "simple_none": "No encontré recetas con esos ingredientes. Intenta escribir solo los nombres, por ejemplo: gin, tónica, limón.",
-    "disclaimer": "Bebe con moderación. Prohibido para menores de 18 años."
+    "disclaimer": "Bebe con moderación. Prohibido para menores de 18 años.",
+    "also_found": "Recetas del sitio con esos ingredientes:"
   }
 }

@@ -75,7 +75,12 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
         const receitas = (Array.isArray(dados.recipeIds) ? dados.recipeIds : [])
           .map((id: string) => porId.get(String(id)))
           .filter(Boolean) as DrinkRecipe[];
-        resposta = { role: 'bot', text: dados.reply, receitas };
+        // A IA respondeu mas nao indicou receita: completa com a busca
+        // simples, para o visitante nunca ficar sem sugestao do site.
+        const extras = receitas.length === 0 ? sugerirSemIA(pergunta, recipes).receitas : [];
+        resposta = extras.length > 0
+          ? { role: 'bot', text: `${dados.reply}\n\n${t('chatbot.also_found')}`, receitas: extras }
+          : { role: 'bot', text: dados.reply, receitas };
       } else {
         resposta = respostaSemIA(pergunta);
       }

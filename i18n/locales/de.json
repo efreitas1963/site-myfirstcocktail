@@ -320,6 +320,7 @@
     "see_recipe": "Rezept ansehen",
     "simple_found": "Ich habe diese Rezepte mit {{items}} gefunden:",
     "simple_none": "Ich habe keine Rezepte mit diesen Zutaten gefunden. Schreib nur die Namen, zum Beispiel: Gin, Tonic, Limette.",
-    "disclaimer": "Bitte verantwortungsvoll genießen. Erst ab 18 Jahren."
+    "disclaimer": "Bitte verantwortungsvoll genießen. Erst ab 18 Jahren.",
+    "also_found": "Rezepte der Seite mit diesen Zutaten:"
   }
 }
