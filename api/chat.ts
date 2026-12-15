@@ -86,28 +86,173 @@ async function carregarCatalogo(): Promise<ReceitaResumo[]> {
   return receitas;
 }
 
-function montarInstrucoes(receitas: ReceitaResumo[], idioma: string): string {
+const REGRAS_GERAIS = (idioma: string) => `- Responda sempre em ${idioma}, de forma curta e simpática (no máximo 4 frases). Texto simples, sem markdown.
+- Não escreva o modo de preparo: o visitante verá a receita completa ao clicar nela.
+- Nunca diga para o visitante "criar" ou "inventar" um drink.
+- Fale apenas de drinks, coquetéis e ingredientes. Para outros assuntos, diga educadamente que só ajuda com drinks.
+- Incentive o consumo responsável. Se o visitante disser que é menor de 18 anos, indique apenas receitas da categoria "Sem Álcool".
+- Devolva os ids das receitas indicadas em "recipeIds", na ordem em que aparecem no texto.`;
+
+/** Com ingredientes reconhecidos: a IA so escolhe entre as receitas ja filtradas. */
+function instrucoesComCandidatas(candidatas: ReceitaResumo[], ingredientes: string[], idioma: string): string {
+  const linhas = candidatas
+    .map(r => `${r.id} | ${r.title} | ${r.ingredients.join(', ')} | ${r.category}`)
+    .join('\n');
+  return `Você é o assistente de drinks do site MyFirstCocktail.
+O visitante tem estes ingredientes: ${ingredientes.join(', ')}.
+A lista abaixo são as receitas do site que usam esses ingredientes, das que usam mais para as que usam menos.
+
+Regras:
+- Indique SOMENTE receitas desta lista, pelo id, no máximo ${MAX_RECEITAS_RESPOSTA}. Nunca cite nenhum outro drink.
+- Comece pelas primeiras da lista. Para cada uma, diga em poucas palavras o que falta comprar, olhando os ingredientes dela.
+- Não afirme que uma receita usa um ingrediente que não aparece na linha dela.
+${REGRAS_GERAIS(idioma)}
+
+Receitas (id | nome | ingredientes | categoria):
+${linhas}`;
+}
+
+/** Sem ingrediente reconhecido (ex.: "um drink sem álcool para festa"): catalogo inteiro. */
+function instrucoesCatalogo(receitas: ReceitaResumo[], idioma: string): string {
   const linhas = receitas
     .map(r => `${r.id} | ${r.title} | ${r.ingredients.join(', ')} | ${r.category}`)
     .join('\n');
   return `Você é o assistente de drinks do site MyFirstCocktail.
-Sua função: ajudar o visitante a descobrir drinks que ele consegue fazer com os ingredientes que tem em casa.
+Sua função: ajudar o visitante a descobrir drinks do site. O melhor é ele contar quais ingredientes tem em casa; se ele não disse, peça isso de forma simpática, e se ele pediu um tipo de drink (ex.: sem álcool, clássico), indique receitas do catálogo que combinem de verdade.
 
 Regras:
-- Indique SOMENTE receitas do catálogo abaixo, pelo id. Nunca invente receitas nem cite drinks que não estão no catálogo.
-- Sempre que alguma receita do catálogo usar pelo menos um dos ingredientes citados, indique-a: é melhor sugerir uma receita em que falta um ingrediente do que não sugerir nada. Diga qual ingrediente falta.
-- Considere variações do mesmo ingrediente (ex.: "xarope de morango" combina com "morango" ou "xarope de morango caseiro"; "limão" combina com "suco de limão").
-- Prefira as receitas em que o visitante já tem mais ingredientes.
-- Indique no máximo ${MAX_RECEITAS_RESPOSTA} receitas. Só se nenhuma receita usar nenhum dos ingredientes, diga isso com gentileza e sugira o que comprar.
-- Nunca diga para o visitante "criar" ou "inventar" um drink: indique as receitas do catálogo.
-- Responda sempre em ${idioma}, de forma curta e simpática (no máximo 4 frases). Texto simples, sem markdown.
-- Não escreva o modo de preparo: o visitante verá a receita completa ao clicar nela.
-- Fale apenas de drinks, coquetéis e ingredientes. Para outros assuntos, diga educadamente que só ajuda com drinks.
-- Incentive o consumo responsável. Se o visitante disser que é menor de 18 anos, indique apenas receitas da categoria "Sem Álcool".
-- Devolva os ids das receitas indicadas em "recipeIds", na ordem em que aparecem no texto.
+- Indique SOMENTE receitas do catálogo abaixo, pelo id, no máximo ${MAX_RECEITAS_RESPOSTA}. Nunca invente receitas nem cite drinks fora do catálogo.
+- Não afirme que uma receita usa um ingrediente que não aparece na linha dela. Se não tiver certeza, não indique nada.
+${REGRAS_GERAIS(idioma)}
 
 Catálogo (id | nome | ingredientes | categoria):
 ${linhas}`;
+}
+
+// ---- copia de utils/chatFallback.ts (busca por ingredientes, sem IA) ----
+// O servidor escolhe as receitas por esta busca e a IA so comenta sobre elas:
+// deixando a IA escolher sozinha no catalogo inteiro, ela inventava ligacoes
+// (ex.: indicar uma receita de tequila para quem pediu vodka). Ao mudar a
+// regra la, mude aqui tambem.
+interface ReceitaBusca {
+  id: string;
+  title: string;
+  ingredients: Array<{ name: string }>;
+}
+
+function normalizar(texto: string): string {
+  return (texto || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+// Palavras comuns (nos 5 idiomas do site) que nao sao ingredientes.
+const IGNORAR = new Set([
+  // pt
+  'tenho', 'temos', 'quero', 'queria', 'com', 'sem', 'que', 'para', 'pra', 'uma', 'umas', 'uns', 'algo', 'alguma',
+  'algum', 'coisa', 'fazer', 'faco', 'posso', 'pode', 'casa', 'aqui', 'drink', 'drinks', 'drinque', 'bebida',
+  'receita', 'receitas', 'sugere', 'sugestao', 'qual', 'quais', 'como', 'mais', 'tambem', 'muito', 'pouco',
+  'gelo', 'agua', 'esta', 'isso', 'isto', 'dele', 'dela', 'meu', 'minha', 'favor', 'obrigado', 'obrigada',
+  // en
+  'have', 'with', 'without', 'and', 'the', 'some', 'what', 'can', 'make', 'want', 'home', 'drink', 'cocktail',
+  'cocktails', 'recipe', 'recipes', 'please', 'got',
+  // es
+  'tengo', 'con', 'sin', 'puedo', 'hacer', 'quiero', 'algo', 'receta', 'recetas', 'bebida',
+  // fr
+  'avec', 'sans', 'quoi', 'faire', 'veux', 'peux', 'recette', 'recettes', 'boisson',
+  // de
+  'habe', 'mit', 'ohne', 'und', 'was', 'kann', 'machen', 'rezept', 'rezepte', 'getrank',
+]);
+
+// Palavras de ligacao dentro dos nomes ("Xarope de Morango" -> xarope, morango).
+const LIGACAO = new Set(['de', 'da', 'do', 'das', 'dos', 'com', 'e', 'em', 'a', 'o']);
+
+function palavras(texto: string): string[] {
+  return normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** Singular aproximado: "limoes" -> "limao", "morangos" -> "morango". */
+function variantes(p: string): string[] {
+  const v = [p];
+  if (p.endsWith('oes') || p.endsWith('aes')) v.push(p.slice(0, -3) + 'ao');
+  else if (p.endsWith('es') && p.length > 4) v.push(p.slice(0, -2));
+  if (p.endsWith('s') && p.length > 3) v.push(p.slice(0, -1));
+  return v;
+}
+
+/** Palavras-chave de um nome de ingrediente, sem as de ligacao. */
+function chaves(nome: string): string[] {
+  return palavras(nome).filter(p => !LIGACAO.has(p));
+}
+
+interface ResultadoPlanoB {
+  ingredientes: string[];
+  receitas: ReceitaBusca[];
+}
+
+/**
+ * 1) Procura nomes completos de ingrediente cujas palavras estao TODAS na
+ *    mensagem ("vodka, xarope morango" -> "Vodka", "Xarope de Morango" e
+ *    "Morango"; nunca "Xarope de Mel", porque "mel" nao foi escrito).
+ * 2) Palavras que sobraram (ex.: "rum" quando o site so tem "Rum branco")
+ *    valem se aparecerem dentro de algum nome.
+ * Um grupo tambem vale para nomes que o contem ("Limão" -> "Suco de limão").
+ * Cada pedido do visitante vira um "grupo"; a receita ganha um ponto por grupo.
+ */
+function sugerirSemIA(mensagem: string, receitas: ReceitaBusca[], limite = 6): ResultadoPlanoB {
+  const escritas = new Set<string>();
+  for (const p of palavras(mensagem)) {
+    if (p.length < 3 || IGNORAR.has(p) || LIGACAO.has(p)) continue;
+    for (const v of variantes(p)) escritas.add(v);
+  }
+  if (escritas.size === 0) return { ingredientes: [], receitas: [] };
+
+  const nomes = new Map<string, string>(); // normalizado -> original
+  for (const r of receitas) for (const i of r.ingredients) if (i?.name) nomes.set(normalizar(i.name).trim(), i.name);
+
+  // 1) Nomes completos
+  const completos = [...nomes.entries()]
+    .map(([norm, original]) => ({ norm, original, k: chaves(original) }))
+    .filter(n => n.k.length > 0 && n.k.every(p => escritas.has(p)));
+  // Mais especificos primeiro: "Xarope de Morango" vira grupo; "Morango" entra nele.
+  completos.sort((a, b) => b.k.length - a.k.length);
+  const grupos: Array<{ rotulo: string; nomes: Set<string>; termos: string[] }> = [];
+  for (const n of completos) {
+    const dono = grupos.find(g => n.k.every(p => chaves(g.rotulo).includes(p)));
+    if (dono) dono.nomes.add(n.norm);
+    else grupos.push({ rotulo: n.original, nomes: new Set([n.norm]), termos: [] });
+  }
+
+  // 2) Palavras que sobraram
+  const cobertas = new Set(completos.flatMap(n => n.k));
+  const sobras = [...escritas].filter(p => !cobertas.has(p));
+  for (const termo of sobras) {
+    if (![...nomes.keys()].some(norm => palavras(norm).includes(termo))) continue;
+    // Rotulo e a propria palavra escrita ("Xarope"), nao um nome qualquer
+    // que a contenha (antes aparecia "Xarope de Mel" sem o visitante pedir).
+    grupos.push({ rotulo: termo.charAt(0).toUpperCase() + termo.slice(1), nomes: new Set(), termos: [termo] });
+  }
+  if (grupos.length === 0) return { ingredientes: [], receitas: [] };
+
+  const pontuadas = receitas
+    .map(r => {
+      const ingr = r.ingredients.map(i => normalizar(i?.name || '').trim());
+      const acertos = grupos.filter(g =>
+        ingr.some(n => {
+          if (g.nomes.has(n)) return true;
+          const pn = palavras(n);
+          // "Limão" tambem vale para "Suco de limão".
+          if (g.termos.length === 0) return chaves(g.rotulo).every(k => pn.includes(k));
+          return g.termos.some(t => pn.includes(t));
+        }),
+      ).length;
+      return { r, acertos, faltam: r.ingredients.length - acertos };
+    })
+    .filter(x => x.acertos > 0)
+    .sort((a, b) => b.acertos - a.acertos || a.faltam - b.faltam || a.r.title.localeCompare(b.r.title));
+
+  return { ingredientes: grupos.map(g => g.rotulo), receitas: pontuadas.slice(0, limite).map(x => x.r) };
 }
 
 // ---- Gemini ----
@@ -226,9 +371,22 @@ export default async function handler(req: any, res: any) {
   }
 
   const idioma = IDIOMAS[String(body.lang || '').slice(0, 2).toLowerCase()] || IDIOMAS.pt;
-  const instrucoes = montarInstrucoes(receitas, idioma);
   const conversa = limparConversa(body.history, mensagem);
-  const idsValidos = new Set(receitas.map(r => r.id));
+
+  // O site escolhe as receitas; a IA so comenta. Primeiro pela mensagem atual,
+  // depois por tudo que o visitante ja escreveu ("e se eu tiver gin tambem?").
+  const paraBusca = receitas.map(r => ({ id: r.id, title: r.title, ingredients: r.ingredients.map(name => ({ name })) }));
+  let busca = sugerirSemIA(mensagem, paraBusca, 12);
+  if (busca.receitas.length === 0) {
+    const tudo = conversa.filter(m => m.role === 'user').map(m => m.text).join(', ');
+    busca = sugerirSemIA(tudo, paraBusca, 12);
+  }
+  const porId = new Map(receitas.map(r => [r.id, r]));
+  const candidatas = busca.receitas.map(r => porId.get(r.id)!).filter(Boolean);
+  const instrucoes = candidatas.length > 0
+    ? instrucoesComCandidatas(candidatas, busca.ingredientes, idioma)
+    : instrucoesCatalogo(receitas, idioma);
+  const idsValidos = new Set((candidatas.length > 0 ? candidatas : receitas).map(r => r.id));
 
   const modelos = [process.env.GEMINI_MODEL, ...MODELOS_PADRAO].filter(
     (m, i, lista): m is string => !!m && lista.indexOf(m) === i,
@@ -242,7 +400,13 @@ export default async function handler(req: any, res: any) {
     try {
       const { reply, recipeIds } = await perguntarGemini(modelo, apiKey, instrucoes, conversa);
       const ids = recipeIds.filter((id, i) => idsValidos.has(id) && recipeIds.indexOf(id) === i).slice(0, MAX_RECEITAS_RESPOSTA);
-      console.log(`[chat] ${modelo} respondeu com ${ids.length} receita(s)`);
+      console.log(`[chat] ${modelo} respondeu com ${ids.length} receita(s); candidatas: ${candidatas.length}`);
+      // Havia receitas com os ingredientes e a IA nao indicou nenhuma valida:
+      // o texto dela nao e confiavel, entao o site mostra a busca simples.
+      if (candidatas.length > 0 && ids.length === 0) {
+        res.status(200).json({ fallback: true, reason: 'ia-sem-receita' });
+        return;
+      }
       res.status(200).json({ reply, recipeIds: ids });
       return;
     } catch (e) {
