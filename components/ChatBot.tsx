@@ -11,6 +11,8 @@ interface Mensagem {
   role: 'user' | 'bot';
   text: string;
   receitas?: DrinkRecipe[];
+  /** Por id: pediu "Xarope de Morango" mas a receita usa "Morango". */
+  trocas?: Record<string, Array<{ pediu: string; usa: string }>>;
   /** Respostas do plano B nao vao para o historico enviado a IA. */
   semIA?: boolean;
 }
@@ -40,12 +42,13 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
   }, [aberto]);
 
   const respostaSemIA = (pergunta: string): Mensagem => {
-    const { ingredientes, receitas } = sugerirSemIA(pergunta, recipes);
+    const { ingredientes, receitas, trocas } = sugerirSemIA(pergunta, recipes);
     if (receitas.length === 0) return { role: 'bot', text: t('chatbot.simple_none'), semIA: true };
     return {
       role: 'bot',
       text: t('chatbot.simple_found', { items: ingredientes.join(', ') }),
       receitas,
+      trocas,
       semIA: true,
     };
   };
@@ -77,10 +80,11 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
           .filter(Boolean) as DrinkRecipe[];
         // A IA respondeu mas nao indicou receita: completa com a busca
         // simples, para o visitante nunca ficar sem sugestao do site.
-        const extras = receitas.length === 0 ? sugerirSemIA(pergunta, recipes).receitas : [];
+        const local = sugerirSemIA(pergunta, recipes, 50);
+        const extras = receitas.length === 0 ? local.receitas.slice(0, 6) : [];
         resposta = extras.length > 0
-          ? { role: 'bot', text: `${dados.reply}\n\n${t('chatbot.also_found')}`, receitas: extras }
-          : { role: 'bot', text: dados.reply, receitas };
+          ? { role: 'bot', text: `${dados.reply}\n\n${t('chatbot.also_found')}`, receitas: extras, trocas: local.trocas }
+          : { role: 'bot', text: dados.reply, receitas, trocas: local.trocas };
       } else {
         resposta = respostaSemIA(pergunta);
       }
@@ -151,6 +155,11 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
                         )}
                         <div className="min-w-0">
                           <div className="font-bold text-slate-800 text-sm truncate">{rec.title}</div>
+                          {(m.trocas?.[rec.id] || []).map((tr, i) => (
+                            <div key={i} className="text-xs text-amber-700 leading-snug">
+                              {t('chatbot.uses_instead', { usa: tr.usa, pediu: tr.pediu })}
+                            </div>
+                          ))}
                           <div className="text-xs text-brand-600 font-medium">{t('chatbot.see_recipe')}</div>
                         </div>
                       </button>

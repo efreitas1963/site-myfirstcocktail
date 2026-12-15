@@ -53,6 +53,8 @@ export interface ResultadoPlanoB {
   /** Ingredientes reconhecidos na mensagem, com o nome como aparece no site. */
   ingredientes: string[];
   receitas: DrinkRecipe[];
+  /** Por id: pediu "Xarope de Morango" mas a receita usa "Morango". */
+  trocas: Record<string, Array<{ pediu: string; usa: string }>>;
 }
 
 /**
@@ -73,7 +75,7 @@ export function sugerirSemIA(mensagem: string, receitas: DrinkRecipe[], limite =
     escritas.add(p);
     if (!comoEscreveu.has(p)) comoEscreveu.set(p, original.toLowerCase());
   }
-  if (escritas.size === 0) return { ingredientes: [], receitas: [] };
+  if (escritas.size === 0) return { ingredientes: [], receitas: [], trocas: {} };
 
   const nomes = new Map<string, string>(); // normalizado -> original
   for (const r of receitas) for (const i of r.ingredients) if (i?.name) nomes.set(normalizar(i.name).trim(), i.name);
@@ -120,29 +122,46 @@ export function sugerirSemIA(mensagem: string, receitas: DrinkRecipe[], limite =
     const escrito = comoEscreveu.get(termo) || termo;
     grupos.push({ rotulo: escrito.charAt(0).toUpperCase() + escrito.slice(1), nomes: new Set(), termos: [termo] });
   }
-  if (grupos.length === 0) return { ingredientes: [], receitas: [] };
+  if (grupos.length === 0) return { ingredientes: [], receitas: [], trocas: {} };
 
   const pontuadas = receitas
     .map(r => {
       const ingr = r.ingredients.map(i => normalizar(i?.name || '').trim());
-      let acertos = 0;
+      // Pontos por ingrediente da receita: um mesmo ingrediente ("Vodka de
+      // Limao") nao conta duas vezes quando serve a dois pedidos ("vodka" e "limao").
+      const pontosPorIngr = new Map<number, number>();
+      const trocas: Array<{ pediu: string; usa: string }> = [];
       for (const g of grupos) {
         const k = chaves(g.rotulo);
-        const exato = g.termos.length === 0 && ingr.includes(normalizar(g.rotulo).trim());
-        const casou = exato || ingr.some(n => {
-          if (g.nomes.has(n)) return true;
-          const pn = palavras(n);
+        const rotuloNorm = normalizar(g.rotulo).trim();
+        let melhor = -1;
+        let peso = 0;
+        ingr.forEach((n, idx) => {
+          let w = 0;
+          // Nome composto exato ("Xarope de Morango") vale mais que so "Morango".
+          if (g.termos.length === 0 && n === rotuloNorm) w = k.length > 1 ? 1.5 : 1;
+          else if (g.nomes.has(n)) w = 1;
           // "Limão" tambem vale para "Suco de limão".
-          if (g.termos.length === 0) return k.every(x => pn.includes(x));
-          return g.termos.some(t => pn.includes(t));
+          else if (g.termos.length === 0 ? k.every(x => palavras(n).includes(x)) : g.termos.some(t => palavras(n).includes(t))) w = 1;
+          if (w > peso) { peso = w; melhor = idx; }
         });
-        // Nome composto exato ("Xarope de Morango") vale mais que so "Morango".
-        if (casou) acertos += exato && k.length > 1 ? 1.5 : 1;
+        const casou = melhor >= 0;
+        if (casou) pontosPorIngr.set(melhor, Math.max(pontosPorIngr.get(melhor) || 0, peso));
+        // Casou so por um nome mais simples ("Morango" no lugar de "Xarope de
+        // Morango"): avisa o visitante qual ingrediente a receita usa de fato.
+        if (casou && g.termos.length === 0 && k.length > 1 && !ingr.some(n => k.every(x => palavras(n).includes(x)))) {
+          const usa = r.ingredients.filter(i => g.nomes.has(normalizar(i?.name || '').trim())).map(i => i.name);
+          if (usa.length > 0) trocas.push({ pediu: g.rotulo, usa: usa.join(', ') });
+        }
       }
-      return { r, acertos, faltam: r.ingredients.length - Math.floor(acertos) };
+      const acertos = [...pontosPorIngr.values()].reduce((a, b) => a + b, 0);
+      return { r, acertos, trocas, faltam: r.ingredients.length - pontosPorIngr.size };
     })
     .filter(x => x.acertos > 0)
     .sort((a, b) => b.acertos - a.acertos || a.faltam - b.faltam || a.r.title.localeCompare(b.r.title));
 
-  return { ingredientes: grupos.map(g => g.rotulo), receitas: pontuadas.slice(0, limite).map(x => x.r) };
+  const escolhidas = pontuadas.slice(0, limite);
+  const trocas: ResultadoPlanoB['trocas'] = {};
+  for (const x of escolhidas) if (x.trocas.length > 0) trocas[x.r.id] = x.trocas;
+  return { ingredientes: grupos.map(g => g.rotulo), receitas: escolhidas.map(x => x.r), trocas };
 }
