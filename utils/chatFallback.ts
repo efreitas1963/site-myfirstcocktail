@@ -31,17 +31,17 @@ const IGNORAR = new Set([
 // Palavras de ligacao dentro dos nomes ("Xarope de Morango" -> xarope, morango).
 const LIGACAO = new Set(['de', 'da', 'do', 'das', 'dos', 'com', 'e', 'em', 'a', 'o']);
 
-function palavras(texto: string): string[] {
-  return normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean);
+/** Singular aproximado: "limoes" -> "limao", "morangos" -> "morango", "licores" -> "licor". */
+function singular(p: string): string {
+  if (p.length > 4 && (p.endsWith('oes') || p.endsWith('aes'))) return p.slice(0, -3) + 'ao';
+  if (p.length > 4 && p.endsWith('es') && /[rzl]es$/.test(p)) return p.slice(0, -2);
+  if (p.length > 3 && p.endsWith('s') && !p.endsWith('ss')) return p.slice(0, -1);
+  return p;
 }
 
-/** Singular aproximado: "limoes" -> "limao", "morangos" -> "morango". */
-function variantes(p: string): string[] {
-  const v = [p];
-  if (p.endsWith('oes') || p.endsWith('aes')) v.push(p.slice(0, -3) + 'ao');
-  else if (p.endsWith('es') && p.length > 4) v.push(p.slice(0, -2));
-  if (p.endsWith('s') && p.length > 3) v.push(p.slice(0, -1));
-  return v;
+/** Palavras do texto, sem acento e no singular (vale para a mensagem e para os nomes). */
+function palavras(texto: string): string[] {
+  return normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean).map(singular);
 }
 
 /** Palavras-chave de um nome de ingrediente, sem as de ligacao. */
@@ -66,9 +66,12 @@ export interface ResultadoPlanoB {
  */
 export function sugerirSemIA(mensagem: string, receitas: DrinkRecipe[], limite = 6): ResultadoPlanoB {
   const escritas = new Set<string>();
-  for (const p of palavras(mensagem)) {
-    if (p.length < 3 || IGNORAR.has(p) || LIGACAO.has(p)) continue;
-    for (const v of variantes(p)) escritas.add(v);
+  const comoEscreveu = new Map<string, string>(); // "limao" -> "limões"
+  for (const original of mensagem.split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
+    const p = palavras(original)[0];
+    if (!p || p.length < 3 || IGNORAR.has(p) || LIGACAO.has(p)) continue;
+    escritas.add(p);
+    if (!comoEscreveu.has(p)) comoEscreveu.set(p, original.toLowerCase());
   }
   if (escritas.size === 0) return { ingredientes: [], receitas: [] };
 
@@ -95,23 +98,29 @@ export function sugerirSemIA(mensagem: string, receitas: DrinkRecipe[], limite =
     if (![...nomes.keys()].some(norm => palavras(norm).includes(termo))) continue;
     // Rotulo e a propria palavra escrita ("Xarope"), nao um nome qualquer
     // que a contenha (antes aparecia "Xarope de Mel" sem o visitante pedir).
-    grupos.push({ rotulo: termo.charAt(0).toUpperCase() + termo.slice(1), nomes: new Set(), termos: [termo] });
+    const escrito = comoEscreveu.get(termo) || termo;
+    grupos.push({ rotulo: escrito.charAt(0).toUpperCase() + escrito.slice(1), nomes: new Set(), termos: [termo] });
   }
   if (grupos.length === 0) return { ingredientes: [], receitas: [] };
 
   const pontuadas = receitas
     .map(r => {
       const ingr = r.ingredients.map(i => normalizar(i?.name || '').trim());
-      const acertos = grupos.filter(g =>
-        ingr.some(n => {
+      let acertos = 0;
+      for (const g of grupos) {
+        const k = chaves(g.rotulo);
+        const exato = g.termos.length === 0 && ingr.includes(normalizar(g.rotulo).trim());
+        const casou = exato || ingr.some(n => {
           if (g.nomes.has(n)) return true;
           const pn = palavras(n);
           // "Limão" tambem vale para "Suco de limão".
-          if (g.termos.length === 0) return chaves(g.rotulo).every(k => pn.includes(k));
+          if (g.termos.length === 0) return k.every(x => pn.includes(x));
           return g.termos.some(t => pn.includes(t));
-        }),
-      ).length;
-      return { r, acertos, faltam: r.ingredients.length - acertos };
+        });
+        // Nome composto exato ("Xarope de Morango") vale mais que so "Morango".
+        if (casou) acertos += exato && k.length > 1 ? 1.5 : 1;
+      }
+      return { r, acertos, faltam: r.ingredients.length - Math.floor(acertos) };
     })
     .filter(x => x.acertos > 0)
     .sort((a, b) => b.acertos - a.acertos || a.faltam - b.faltam || a.r.title.localeCompare(b.r.title));
