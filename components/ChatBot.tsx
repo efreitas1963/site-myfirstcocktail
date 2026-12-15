@@ -109,7 +109,7 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
         <div
           role="dialog"
           aria-label={t('chatbot.title')}
-          className="fixed z-50 bottom-0 right-0 sm:bottom-6 sm:right-6 w-full sm:w-[380px] h-[85vh] sm:h-[560px] flex flex-col bg-white sm:rounded-2xl rounded-t-2xl shadow-2xl border border-brand-100 overflow-hidden"
+          className="fixed z-50 inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px] h-[85vh] h-[85dvh] sm:h-[560px] flex flex-col bg-white sm:rounded-2xl rounded-t-2xl shadow-2xl border border-brand-100 overflow-hidden"
         >
           <div className="flex items-center justify-between px-4 py-3 bg-brand-600 text-white">
             <div className="flex items-center gap-2 font-bold">
@@ -130,8 +130,8 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
                 <div
                   className={
                     m.role === 'user'
-                      ? 'max-w-[85%] bg-brand-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm shadow-sm whitespace-pre-wrap'
-                      : 'max-w-[85%] bg-white border border-brand-100 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-slate-700 shadow-sm whitespace-pre-wrap'
+                      ? 'max-w-[85%] bg-brand-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm shadow-sm whitespace-pre-wrap break-words'
+                      : 'max-w-[85%] bg-white border border-brand-100 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-slate-700 shadow-sm whitespace-pre-wrap break-words'
                   }
                 >
                   {m.text}
@@ -168,6 +168,8 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
             <div ref={fimRef} />
           </div>
 
+          {/* text-base no celular: com fonte menor que 16px o Safari do iPhone
+              da zoom ao tocar no campo e a janela parece cortada na direita. */}
           <form onSubmit={enviar} className="border-t border-brand-100 p-3 bg-white">
             <div className="flex gap-2">
               <input
@@ -176,7 +178,7 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
                 onChange={e => setTexto(e.target.value)}
                 maxLength={MAX_MENSAGEM}
                 placeholder={t('chatbot.placeholder')}
-                className="flex-1 min-w-0 border-2 border-brand-100 rounded-xl px-3 py-2 text-sm outline-none focus:border-brand-500"
+                className="flex-1 min-w-0 border-2 border-brand-100 rounded-xl px-3 py-2 text-base sm:text-sm outline-none focus:border-brand-500"
               />
               <button
                 type="submit"
