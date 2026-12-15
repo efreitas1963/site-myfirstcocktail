@@ -321,6 +321,7 @@
     "simple_found": "Encontrei estas receitas com {{items}}:",
     "simple_none": "Não encontrei receitas com esses ingredientes. Tente escrever só os nomes, por exemplo: gin, tônica, limão.",
     "disclaimer": "Beba com moderação. Proibido para menores de 18 anos.",
-    "also_found": "Receitas do site com esses ingredientes:"
+    "also_found": "Receitas do site com esses ingredientes:",
+    "uses_instead": "Leva {{usa}}, não {{pediu}}"
   }
 }

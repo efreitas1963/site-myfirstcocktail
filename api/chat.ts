@@ -94,9 +94,17 @@ const REGRAS_GERAIS = (idioma: string) => `- Responda sempre em ${idioma}, de fo
 - Devolva os ids das receitas indicadas em "recipeIds", na ordem em que aparecem no texto.`;
 
 /** Com ingredientes reconhecidos: a IA so escolhe entre as receitas ja filtradas. */
-function instrucoesComCandidatas(candidatas: ReceitaResumo[], ingredientes: string[], idioma: string): string {
+function instrucoesComCandidatas(
+  candidatas: ReceitaResumo[],
+  ingredientes: string[],
+  idioma: string,
+  trocas: ResultadoPlanoB['trocas'] = {},
+): string {
   const linhas = candidatas
-    .map(r => `${r.id} | ${r.title} | ${r.ingredients.join(', ')} | ${r.category}`)
+    .map(r => {
+      const obs = (trocas[r.id] || []).map(t => ` | ATENÇÃO: usa ${t.usa}, não ${t.pediu}`).join('');
+      return `${r.id} | ${r.title} | ${r.ingredients.join(', ')} | ${r.category}${obs}`;
+    })
     .join('\n');
   return `Você é o assistente de drinks do site MyFirstCocktail.
 O visitante tem estes ingredientes: ${ingredientes.join(', ')}.
@@ -106,6 +114,7 @@ Regras:
 - Indique SOMENTE receitas desta lista, pelo id, no máximo ${MAX_RECEITAS_RESPOSTA}. Nunca cite nenhum outro drink.
 - Comece pelas primeiras da lista. Para cada uma, diga em poucas palavras o que falta comprar, olhando os ingredientes dela.
 - Não afirme que uma receita usa um ingrediente que não aparece na linha dela.
+- Se a linha tiver "ATENÇÃO: usa X, não Y", diga ao visitante que essa receita leva X e não Y.
 ${REGRAS_GERAIS(idioma)}
 
 Receitas (id | nome | ingredientes | categoria):
@@ -189,6 +198,8 @@ function chaves(nome: string): string[] {
 interface ResultadoPlanoB {
   ingredientes: string[];
   receitas: ReceitaBusca[];
+  /** Por id: pediu "Xarope de Morango" mas a receita usa "Morango". */
+  trocas: Record<string, Array<{ pediu: string; usa: string }>>;
 }
 
 /**
@@ -209,15 +220,34 @@ function sugerirSemIA(mensagem: string, receitas: ReceitaBusca[], limite = 6): R
     escritas.add(p);
     if (!comoEscreveu.has(p)) comoEscreveu.set(p, original.toLowerCase());
   }
-  if (escritas.size === 0) return { ingredientes: [], receitas: [] };
+  if (escritas.size === 0) return { ingredientes: [], receitas: [], trocas: {} };
 
   const nomes = new Map<string, string>(); // normalizado -> original
   for (const r of receitas) for (const i of r.ingredients) if (i?.name) nomes.set(normalizar(i.name).trim(), i.name);
 
   // 1) Nomes completos
+  // A mensagem e dividida em pedacos por virgula e por "e"/"and"/"y"/"et"/"und":
+  // "vodka e limao" sao DOIS ingredientes, nunca "Vodka de Limao".
+  const pedacos = normalizar(mensagem)
+    .split(/[,;\n.+\/&]|\s(?:e|ou|and|or|y|o|et|und|oder)\s/)
+    .map(t => ' ' + palavras(t).join(' ') + ' ')
+    .filter(t => t.trim());
+  const sozinhos = new Set([...nomes.values()].map(o => chaves(o)).filter(k => k.length === 1).map(k => k[0]));
+  const casaNomeCompleto = (original: string, k: string[]) => {
+    if (k.length <= 1) return k.every(p => escritas.has(p));
+    const frase = ' ' + palavras(original).join(' ') + ' ';
+    return pedacos.some(t => {
+      if (!k.every(p => t.includes(' ' + p + ' '))) return false;
+      // Escreveu o nome inteiro ("vodka de limao") -> nome composto.
+      if (t.includes(frase)) return true;
+      // "vodka limao": se cada palavra ja e um ingrediente sozinho, sao dois
+      // ingredientes. "xarope morango" continua sendo "Xarope de Morango".
+      return !k.every(p => sozinhos.has(p));
+    });
+  };
   const completos = [...nomes.entries()]
     .map(([norm, original]) => ({ norm, original, k: chaves(original) }))
-    .filter(n => n.k.length > 0 && n.k.every(p => escritas.has(p)));
+    .filter(n => n.k.length > 0 && casaNomeCompleto(n.original, n.k));
   // Mais especificos primeiro: "Xarope de Morango" vira grupo; "Morango" entra nele.
   completos.sort((a, b) => b.k.length - a.k.length);
   const grupos: Array<{ rotulo: string; nomes: Set<string>; termos: string[] }> = [];
@@ -237,31 +267,48 @@ function sugerirSemIA(mensagem: string, receitas: ReceitaBusca[], limite = 6): R
     const escrito = comoEscreveu.get(termo) || termo;
     grupos.push({ rotulo: escrito.charAt(0).toUpperCase() + escrito.slice(1), nomes: new Set(), termos: [termo] });
   }
-  if (grupos.length === 0) return { ingredientes: [], receitas: [] };
+  if (grupos.length === 0) return { ingredientes: [], receitas: [], trocas: {} };
 
   const pontuadas = receitas
     .map(r => {
       const ingr = r.ingredients.map(i => normalizar(i?.name || '').trim());
-      let acertos = 0;
+      // Pontos por ingrediente da receita: um mesmo ingrediente ("Vodka de
+      // Limao") nao conta duas vezes quando serve a dois pedidos ("vodka" e "limao").
+      const pontosPorIngr = new Map<number, number>();
+      const trocas: Array<{ pediu: string; usa: string }> = [];
       for (const g of grupos) {
         const k = chaves(g.rotulo);
-        const exato = g.termos.length === 0 && ingr.includes(normalizar(g.rotulo).trim());
-        const casou = exato || ingr.some(n => {
-          if (g.nomes.has(n)) return true;
-          const pn = palavras(n);
+        const rotuloNorm = normalizar(g.rotulo).trim();
+        let melhor = -1;
+        let peso = 0;
+        ingr.forEach((n, idx) => {
+          let w = 0;
+          // Nome composto exato ("Xarope de Morango") vale mais que so "Morango".
+          if (g.termos.length === 0 && n === rotuloNorm) w = k.length > 1 ? 1.5 : 1;
+          else if (g.nomes.has(n)) w = 1;
           // "Limão" tambem vale para "Suco de limão".
-          if (g.termos.length === 0) return k.every(x => pn.includes(x));
-          return g.termos.some(t => pn.includes(t));
+          else if (g.termos.length === 0 ? k.every(x => palavras(n).includes(x)) : g.termos.some(t => palavras(n).includes(t))) w = 1;
+          if (w > peso) { peso = w; melhor = idx; }
         });
-        // Nome composto exato ("Xarope de Morango") vale mais que so "Morango".
-        if (casou) acertos += exato && k.length > 1 ? 1.5 : 1;
+        const casou = melhor >= 0;
+        if (casou) pontosPorIngr.set(melhor, Math.max(pontosPorIngr.get(melhor) || 0, peso));
+        // Casou so por um nome mais simples ("Morango" no lugar de "Xarope de
+        // Morango"): avisa o visitante qual ingrediente a receita usa de fato.
+        if (casou && g.termos.length === 0 && k.length > 1 && !ingr.some(n => k.every(x => palavras(n).includes(x)))) {
+          const usa = r.ingredients.filter(i => g.nomes.has(normalizar(i?.name || '').trim())).map(i => i.name);
+          if (usa.length > 0) trocas.push({ pediu: g.rotulo, usa: usa.join(', ') });
+        }
       }
-      return { r, acertos, faltam: r.ingredients.length - Math.floor(acertos) };
+      const acertos = [...pontosPorIngr.values()].reduce((a, b) => a + b, 0);
+      return { r, acertos, trocas, faltam: r.ingredients.length - pontosPorIngr.size };
     })
     .filter(x => x.acertos > 0)
     .sort((a, b) => b.acertos - a.acertos || a.faltam - b.faltam || a.r.title.localeCompare(b.r.title));
 
-  return { ingredientes: grupos.map(g => g.rotulo), receitas: pontuadas.slice(0, limite).map(x => x.r) };
+  const escolhidas = pontuadas.slice(0, limite);
+  const trocas: ResultadoPlanoB['trocas'] = {};
+  for (const x of escolhidas) if (x.trocas.length > 0) trocas[x.r.id] = x.trocas;
+  return { ingredientes: grupos.map(g => g.rotulo), receitas: escolhidas.map(x => x.r), trocas };
 }
 
 // ---- Gemini ----
@@ -393,7 +440,7 @@ export default async function handler(req: any, res: any) {
   const porId = new Map(receitas.map(r => [r.id, r]));
   const candidatas = busca.receitas.map(r => porId.get(r.id)!).filter(Boolean);
   const instrucoes = candidatas.length > 0
-    ? instrucoesComCandidatas(candidatas, busca.ingredientes, idioma)
+    ? instrucoesComCandidatas(candidatas, busca.ingredientes, idioma, busca.trocas)
     : instrucoesCatalogo(receitas, idioma);
   const idsValidos = new Set((candidatas.length > 0 ? candidatas : receitas).map(r => r.id));
 
