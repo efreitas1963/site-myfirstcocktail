@@ -79,9 +79,28 @@ export function sugerirSemIA(mensagem: string, receitas: DrinkRecipe[], limite =
   for (const r of receitas) for (const i of r.ingredients) if (i?.name) nomes.set(normalizar(i.name).trim(), i.name);
 
   // 1) Nomes completos
+  // A mensagem e dividida em pedacos por virgula e por "e"/"and"/"y"/"et"/"und":
+  // "vodka e limao" sao DOIS ingredientes, nunca "Vodka de Limao".
+  const pedacos = normalizar(mensagem)
+    .split(/[,;\n.+\/&]|\s(?:e|ou|and|or|y|o|et|und|oder)\s/)
+    .map(t => ' ' + palavras(t).join(' ') + ' ')
+    .filter(t => t.trim());
+  const sozinhos = new Set([...nomes.values()].map(o => chaves(o)).filter(k => k.length === 1).map(k => k[0]));
+  const casaNomeCompleto = (original: string, k: string[]) => {
+    if (k.length <= 1) return k.every(p => escritas.has(p));
+    const frase = ' ' + palavras(original).join(' ') + ' ';
+    return pedacos.some(t => {
+      if (!k.every(p => t.includes(' ' + p + ' '))) return false;
+      // Escreveu o nome inteiro ("vodka de limao") -> nome composto.
+      if (t.includes(frase)) return true;
+      // "vodka limao": se cada palavra ja e um ingrediente sozinho, sao dois
+      // ingredientes. "xarope morango" continua sendo "Xarope de Morango".
+      return !k.every(p => sozinhos.has(p));
+    });
+  };
   const completos = [...nomes.entries()]
     .map(([norm, original]) => ({ norm, original, k: chaves(original) }))
-    .filter(n => n.k.length > 0 && n.k.every(p => escritas.has(p)));
+    .filter(n => n.k.length > 0 && casaNomeCompleto(n.original, n.k));
   // Mais especificos primeiro: "Xarope de Morango" vira grupo; "Morango" entra nele.
   completos.sort((a, b) => b.k.length - a.k.length);
   const grupos: Array<{ rotulo: string; nomes: Set<string>; termos: string[] }> = [];
