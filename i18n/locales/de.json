@@ -307,5 +307,20 @@
     "show_on_site": "Auf der Website zeigen",
     "visibility_unavailable": "Damit Anzeigen/Ausblenden fur alle Besucher gilt, fehlt noch die Datenbankspalte (scripts/sql/sponsors-visivel.sql). Bis dahin bleiben alle sichtbar.",
     "hint_upload": "Akzeptierte Formate: PNG, JPG, SVG und WebP. Logos mit transparentem Hintergrund sind am besten."
+  },
+  "chatbot": {
+    "button": "Welcher Drink?",
+    "title": "Drink-Assistent",
+    "open": "Drink-Assistent öffnen",
+    "close": "Schließen",
+    "greeting": "Hallo! Sag mir, welche Zutaten du zu Hause hast (zum Beispiel Wodka, Limette und Zucker), und ich schlage dir Drinks von MyFirstCocktail vor.",
+    "placeholder": "Z. B.: Ich habe Rum, Limette und Minze",
+    "send": "Senden",
+    "thinking": "Einen Moment...",
+    "see_recipe": "Rezept ansehen",
+    "simple_found": "Ich habe diese Rezepte mit {{items}} gefunden:",
+    "simple_none": "Ich habe keine Rezepte mit diesen Zutaten gefunden. Schreib nur die Namen, zum Beispiel: Gin, Tonic, Limette.",
+    "disclaimer": "Bitte verantwortungsvoll genießen. Erst ab 18 Jahren.",
+    "also_found": "Rezepte der Seite mit diesen Zutaten:"
   }
 }

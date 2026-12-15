@@ -307,5 +307,20 @@
     "show_on_site": "Mostrar no site",
     "visibility_unavailable": "Para a escolha de mostrar ou esconder valer para todos os visitantes, falta criar a coluna no banco (scripts/sql/sponsors-visivel.sql). Enquanto isso, todos continuam aparecendo.",
     "hint_upload": "Formatos aceitos: PNG, JPG, SVG e WebP. Prefira logos com fundo transparente."
+  },
+  "chatbot": {
+    "button": "Que drink eu faço?",
+    "title": "Assistente de drinks",
+    "open": "Abrir o assistente de drinks",
+    "close": "Fechar",
+    "greeting": "Olá! Me conte quais ingredientes você tem em casa (por exemplo: vodka, limão e açúcar) e eu sugiro drinks do MyFirstCocktail para você fazer.",
+    "placeholder": "Ex.: tenho cachaça, limão e açúcar",
+    "send": "Enviar",
+    "thinking": "Pensando...",
+    "see_recipe": "Ver receita",
+    "simple_found": "Encontrei estas receitas com {{items}}:",
+    "simple_none": "Não encontrei receitas com esses ingredientes. Tente escrever só os nomes, por exemplo: gin, tônica, limão.",
+    "disclaimer": "Beba com moderação. Proibido para menores de 18 anos.",
+    "also_found": "Receitas do site com esses ingredientes:"
   }
 }
