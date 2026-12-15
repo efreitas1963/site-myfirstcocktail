@@ -307,5 +307,19 @@
     "show_on_site": "Mostrar en el sitio",
     "visibility_unavailable": "Para que mostrar u ocultar valga para todos los visitantes, falta crear la columna en la base de datos (scripts/sql/sponsors-visivel.sql). Mientras tanto, todos siguen visibles.",
     "hint_upload": "Formatos aceptados: PNG, JPG, SVG y WebP. Se recomiendan logos con fondo transparente."
+  },
+  "chatbot": {
+    "button": "¿Qué trago preparo?",
+    "title": "Asistente de tragos",
+    "open": "Abrir el asistente de tragos",
+    "close": "Cerrar",
+    "greeting": "¡Hola! Cuéntame qué ingredientes tienes en casa (por ejemplo: vodka, limón y azúcar) y te sugiero tragos de MyFirstCocktail para preparar.",
+    "placeholder": "Ej.: tengo ron, limón y menta",
+    "send": "Enviar",
+    "thinking": "Pensando...",
+    "see_recipe": "Ver receta",
+    "simple_found": "Encontré estas recetas con {{items}}:",
+    "simple_none": "No encontré recetas con esos ingredientes. Intenta escribir solo los nombres, por ejemplo: gin, tónica, limón.",
+    "disclaimer": "Bebe con moderación. Prohibido para menores de 18 años."
   }
 }

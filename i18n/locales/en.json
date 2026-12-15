@@ -307,5 +307,19 @@
     "show_on_site": "Show on site",
     "visibility_unavailable": "To make show/hide apply to all visitors, the database column is still missing (scripts/sql/sponsors-visivel.sql). Until then, all partners stay visible.",
     "hint_upload": "Accepted formats: PNG, JPG, SVG and WebP. Transparent logos work best."
+  },
+  "chatbot": {
+    "button": "What can I make?",
+    "title": "Drink assistant",
+    "open": "Open the drink assistant",
+    "close": "Close",
+    "greeting": "Hi! Tell me which ingredients you have at home (for example: vodka, lime and sugar) and I'll suggest MyFirstCocktail drinks you can make.",
+    "placeholder": "E.g.: I have rum, lime and mint",
+    "send": "Send",
+    "thinking": "Thinking...",
+    "see_recipe": "See recipe",
+    "simple_found": "I found these recipes with {{items}}:",
+    "simple_none": "I couldn't find recipes with those ingredients. Try typing just the names, for example: gin, tonic, lime.",
+    "disclaimer": "Please drink responsibly. Adults (18+) only."
   }
 }

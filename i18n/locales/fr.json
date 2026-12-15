@@ -307,5 +307,19 @@
     "show_on_site": "Afficher sur le site",
     "visibility_unavailable": "Pour que l'affichage s'applique a tous les visiteurs, la colonne de la base est a creer (scripts/sql/sponsors-visivel.sql). En attendant, tous restent visibles.",
     "hint_upload": "Formats acceptes : PNG, JPG, SVG et WebP. Preferez les logos a fond transparent."
+  },
+  "chatbot": {
+    "button": "Quel cocktail faire ?",
+    "title": "Assistant cocktails",
+    "open": "Ouvrir l'assistant cocktails",
+    "close": "Fermer",
+    "greeting": "Bonjour ! Dites-moi quels ingrédients vous avez chez vous (par exemple : vodka, citron vert et sucre) et je vous suggère des cocktails de MyFirstCocktail.",
+    "placeholder": "Ex. : j'ai du rhum, du citron et de la menthe",
+    "send": "Envoyer",
+    "thinking": "Je réfléchis...",
+    "see_recipe": "Voir la recette",
+    "simple_found": "J'ai trouvé ces recettes avec {{items}} :",
+    "simple_none": "Je n'ai pas trouvé de recettes avec ces ingrédients. Essayez d'écrire seulement les noms, par exemple : gin, tonic, citron.",
+    "disclaimer": "L'abus d'alcool est dangereux pour la santé. Interdit aux moins de 18 ans."
   }
 }

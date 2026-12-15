@@ -32,6 +32,7 @@ import { PreMadeCard } from './components/PreMadeCard.tsx';
 import { PreMadeDetail } from './components/PreMadeDetail.tsx';
 import { PreMadeForm } from './components/PreMadeForm.tsx';
 import { MultiIngredientRecipes } from './components/MultiIngredientRecipes.tsx';
+import { ChatBot } from './components/ChatBot.tsx';
 import { WebScraperModal } from './src/components/WebScraperModal.tsx';
 import { parseIngredients, downloadAndStoreRecipeImage, translateGarnish, matchCanonicalIngredientName } from './services/recipeProcessingService';
 import { capitalizeSentences, ExtractedRecipe } from './services/firecrawlService';
@@ -1200,7 +1201,9 @@ export default function App() {
           </div>
         </footer>
 
-        <button ref={scrollTopRef} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-8 right-8 z-50 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${!showScrollTop ? 'opacity-0 translate-y-10 pointer-events-none' : scrollTopSobreCard ? 'opacity-0 pointer-events-none' : 'opacity-100 translate-y-0'}`}><ArrowUp size={24} /></button>
+        <button ref={scrollTopRef} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-24 right-8 z-40 p-3 rounded-full bg-brand-600 text-white shadow-lg transition-all ${!showScrollTop ? 'opacity-0 translate-y-10 pointer-events-none' : scrollTopSobreCard ? 'opacity-0 pointer-events-none' : 'opacity-100 translate-y-0'}`}><ArrowUp size={24} /></button>
+        {/* Chatbot: sugere receitas do site com o que o visitante tem em casa. */}
+        <ChatBot recipes={recipes} onRecipeClick={openDetail} />
       </div>
       {/* Quem e admin e quem e visitante sai da propria sessao, via aoMudarSessao. */}
       {showLoginModal && <LoginModal motivo={motivoLogin} onLogin={() => setShowLoginModal(false)} onClose={() => { setShowLoginModal(false); setMotivoLogin(undefined); }} />}
