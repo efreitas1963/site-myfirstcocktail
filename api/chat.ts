@@ -124,7 +124,7 @@ async function perguntarGemini(
   conversa: Array<{ role: 'user' | 'model'; text: string }>,
 ): Promise<{ reply: string; recipeIds: string[] }> {
   const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), 20000);
+  const timer = setTimeout(() => controle.abort(), 12000);
   try {
     const resposta = await fetch(`${GEMINI_API}/${encodeURIComponent(modelo)}:generateContent`, {
       method: 'POST',
@@ -234,7 +234,10 @@ export default async function handler(req: any, res: any) {
     (m, i, lista): m is string => !!m && lista.indexOf(m) === i,
   );
 
+  // Nao deixa o visitante esperando demais: passou de 20 s, vai para o plano B.
+  const inicio = Date.now();
   for (const modelo of modelos) {
+    if (Date.now() - inicio > 20000) break;
     if ((pausadoAte.get(modelo) || 0) > Date.now()) continue;
     try {
       const { reply, recipeIds } = await perguntarGemini(modelo, apiKey, instrucoes, conversa);
@@ -245,7 +248,8 @@ export default async function handler(req: any, res: any) {
     } catch (e) {
       const status = e instanceof ErroGemini ? e.status : 0;
       console.error(`[chat] ${modelo} falhou:`, status, (e as Error)?.message);
-      if (status === 429) pausadoAte.set(modelo, Date.now() + 60 * 1000);
+      // 429 = cota gratis esgotada; 503 = Google sobrecarregado.
+      if (status === 429 || status === 503) pausadoAte.set(modelo, Date.now() + 60 * 1000);
       // Sem permissao: trocar de modelo nao resolve.
       if (status === 401 || status === 403) break;
     }
