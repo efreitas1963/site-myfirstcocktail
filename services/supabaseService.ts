@@ -56,6 +56,12 @@ export async function uploadRecipeImage(origem: Blob | File, filename: string): 
   return uploadImagemOtimizada(origem, 'recipes', filename)
 }
 
+// Coluna video_url so existe depois da migracao scripts/sql/receitas-video.sql.
+// Ate la nao podemos envia-la no insert (o salvamento apaga e reinsere a
+// receita, entao um erro no insert faria a receita sumir) e o formulario avisa.
+let recipesTemColunaVideo = false
+export const receitasSuportamVideo = () => recipesTemColunaVideo
+
 export async function getRecipes(): Promise<DrinkRecipe[]> {
   try {
     const { data, error } = await supabase
@@ -64,6 +70,7 @@ export async function getRecipes(): Promise<DrinkRecipe[]> {
 
     if (error) throw error
     console.log('Receitas carregadas (Supabase):', data?.length || 0)
+    recipesTemColunaVideo = (data || []).length > 0 && 'video_url' in (data as any[])[0]
 
     const recipes = (data || []).map((r: any) => {
       const recipe = {
@@ -84,7 +91,8 @@ export async function getRecipes(): Promise<DrinkRecipe[]> {
         createdAt: r.created_at ? new Date(r.created_at).getTime() : 0,
         // Colunas opcionais: so existem depois da migracao em scripts/sql/receitas-tempo-dificuldade.sql
         prepTimeMinutes: r.prep_time_minutes ?? undefined,
-        difficulty: r.difficulty ?? undefined
+        difficulty: r.difficulty ?? undefined,
+        videoUrl: r.video_url || undefined
       }
 
       return recipe
@@ -201,7 +209,8 @@ export async function saveRecipe(recipe: DrinkRecipe) {
       autor: recipe.author || '',
       // Colunas criadas em scripts/sql/receitas-tempo-dificuldade.sql
       prep_time_minutes: recipe.prepTimeMinutes && recipe.prepTimeMinutes > 0 ? Math.round(recipe.prepTimeMinutes) : 5,
-      difficulty: ['Fácil', 'Média', 'Difícil'].includes(recipe.difficulty as string) ? recipe.difficulty : 'Fácil'
+      difficulty: ['Fácil', 'Média', 'Difícil'].includes(recipe.difficulty as string) ? recipe.difficulty : 'Fácil',
+      ...(recipesTemColunaVideo ? { video_url: (recipe.videoUrl || '').trim() || null } : {})
     }
 
     // For existing recipes, delete old and insert new (RLS blocks UPDATE)

@@ -66,6 +66,9 @@ export interface DrinkRecipe {
   // Ausente = valor padrao (5 min, Facil) nos dados estruturados.
   prepTimeMinutes?: number;
   difficulty?: Difficulty;
+  // Link opcional do vídeo de preparo (YouTube, Instagram, TikTok, Vimeo ou
+  // arquivo .mp4). Vazio = a página da receita não mostra a seção de vídeo.
+  videoUrl?: string;
 }
 
 // Alteração em 22/05/2024 - Adicionados estados de visualização para licores e xaropes
