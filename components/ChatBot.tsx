@@ -102,10 +102,10 @@ export const ChatBot: React.FC<ChatBotProps> = ({ recipes, onRecipeClick }) => {
         <button
           onClick={() => setAberto(true)}
           aria-label={t('chatbot.open')}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 pl-4 pr-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xl shadow-brand-500/30 transition-all hover:scale-105 active:scale-95"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 pl-3.5 pr-4 py-2.5 sm:pl-4 sm:pr-5 sm:py-3 text-sm sm:text-base rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xl shadow-brand-500/30 transition-all hover:scale-105 active:scale-95"
         >
-          <MessageCircle size={22} />
-          <span className="hidden sm:inline">{t('chatbot.button')}</span>
+          <MessageCircle size={22} className="shrink-0" />
+          <span className="whitespace-nowrap">{t('chatbot.button')}</span>
         </button>
       )}
 
