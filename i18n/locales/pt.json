@@ -331,5 +331,13 @@
     "disclaimer": "Beba com moderação. Proibido para menores de 18 anos.",
     "also_found": "Receitas do site com esses ingredientes:",
     "uses_instead": "Leva {{usa}}, não {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail no YouTube",
+    "instagram_label": "MyFirstCocktail no Instagram",
+    "youtube_invite_title": "Veja os drinks sendo feitos",
+    "youtube_invite_text": "No nosso canal do YouTube você acompanha o preparo das receitas passo a passo.",
+    "youtube_invite_button": "Seguir no YouTube",
+    "watch_on_youtube": "Ver no YouTube"
   }
 }

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import html2canvas from 'html2canvas';
 import { formatAuthorDisplay } from '../services/recipeProcessingService';
 import { CardModelPicker } from './CardModelPicker.tsx';
+import { YouTubeIcon } from './SocialLinks';
 import { parseVideoUrl } from '../utils/videoEmbed';
 import { RecipeCard } from './RecipeCard.tsx';
 
@@ -457,6 +458,13 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
               />
+            </div>
+          )}
+          {video.kind === 'iframe' && /(^|\.)(youtube\.com|youtu\.be)$/i.test(new URL(video.url).hostname) && (
+            <div className="mt-3 text-center">
+              <a href={video.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-800 hover:underline">
+                <YouTubeIcon size={16} /> {t('social.watch_on_youtube')}
+              </a>
             </div>
           )}
           {video.kind === 'file' && (

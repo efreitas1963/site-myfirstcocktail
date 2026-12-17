@@ -331,5 +331,13 @@
     "disclaimer": "Bitte verantwortungsvoll genießen. Erst ab 18 Jahren.",
     "also_found": "Rezepte der Seite mit diesen Zutaten:",
     "uses_instead": "Enthält {{usa}}, nicht {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail auf YouTube",
+    "instagram_label": "MyFirstCocktail auf Instagram",
+    "youtube_invite_title": "Sieh zu, wie die Drinks entstehen",
+    "youtube_invite_text": "Auf unserem YouTube-Kanal kannst du die Zubereitung der Rezepte Schritt für Schritt verfolgen.",
+    "youtube_invite_button": "Auf YouTube folgen",
+    "watch_on_youtube": "Auf YouTube ansehen"
   }
 }

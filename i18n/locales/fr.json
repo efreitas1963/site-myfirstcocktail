@@ -331,5 +331,13 @@
     "disclaimer": "L'abus d'alcool est dangereux pour la santé. Interdit aux moins de 18 ans.",
     "also_found": "Recettes du site avec ces ingrédients :",
     "uses_instead": "Contient {{usa}}, pas {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail sur YouTube",
+    "instagram_label": "MyFirstCocktail sur Instagram",
+    "youtube_invite_title": "Regardez la préparation des cocktails",
+    "youtube_invite_text": "Sur notre chaîne YouTube, suivez la préparation des recettes étape par étape.",
+    "youtube_invite_button": "Suivre sur YouTube",
+    "watch_on_youtube": "Voir sur YouTube"
   }
 }

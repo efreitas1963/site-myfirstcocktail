@@ -331,5 +331,13 @@
     "disclaimer": "Please drink responsibly. Adults (18+) only.",
     "also_found": "Site recipes with these ingredients:",
     "uses_instead": "Uses {{usa}}, not {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail on YouTube",
+    "instagram_label": "MyFirstCocktail on Instagram",
+    "youtube_invite_title": "Watch the drinks being made",
+    "youtube_invite_text": "On our YouTube channel you can follow each recipe being prepared step by step.",
+    "youtube_invite_button": "Follow on YouTube",
+    "watch_on_youtube": "Watch on YouTube"
   }
 }
