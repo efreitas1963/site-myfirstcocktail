@@ -76,6 +76,7 @@
         "form_video_link_only": "Não reconheci este site: a receita vai mostrar só um botão para abrir o vídeo.",
         "form_video_unavailable": "O vídeo ainda não pode ser salvo: falta criar a coluna no banco (scripts/sql/receitas-video.sql).",
         "video_title": "Vídeo de preparo",
+        "related_title": "Você também pode gostar",
         "video_open": "Assistir ao vídeo",
         "prep_time_value": "{{minutes}} min",
         "difficulty_easy": "Fácil",

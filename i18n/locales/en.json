@@ -76,6 +76,7 @@
         "form_video_link_only": "Site not recognized: the recipe will only show a button to open the video.",
         "form_video_unavailable": "The video cannot be saved yet: the database column is missing (scripts/sql/receitas-video.sql).",
         "video_title": "How-to video",
+        "related_title": "You might also like",
         "video_open": "Watch the video",
         "prep_time_value": "{{minutes}} min",
         "difficulty_easy": "Easy",

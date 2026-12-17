@@ -19,6 +19,8 @@ export interface PreRecipe extends PreItem {
   author?: string;
   prepTimeMinutes?: number;
   difficulty?: string;
+  // "Você também pode gostar": links reais para as receitas parecidas.
+  related?: PreItem[];
 }
 
 export interface PrePreMade extends PreItem {
@@ -73,9 +75,17 @@ export function renderRecipe(r: PreRecipe): string {
   return envolver(
     `<article><h1>${esc(r.title)}</h1>${img(r.imageUrl, r.title)}${p(r.description)}` +
       `${ingredientes}${passos(r.instructions)}` +
-      `${detalhes.length ? `<ul>${detalhes.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</article>`,
+      `${detalhes.length ? `<ul>${detalhes.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</article>` +
+      relacionadas(r.related),
   );
 }
+
+const relacionadas = (lista: PreItem[] | undefined) =>
+  lista && lista.length
+    ? `<section><h2>Você também pode gostar</h2><ul>${lista
+        .map(it => `<li><a href="/receitas/${esc(it.slug)}">${img(it.imageUrl, it.title)}<span>${esc(it.title)}</span></a></li>`)
+        .join('')}</ul></section>`
+    : '';
 
 export function renderPreMade(r: PrePreMade): string {
   const ingredientes = r.ingredients.length

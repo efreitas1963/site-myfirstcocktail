@@ -76,6 +76,7 @@
         "form_video_link_only": "Site non reconnu : la recette affichera seulement un bouton pour ouvrir la vidéo.",
         "form_video_unavailable": "La vidéo ne peut pas encore être enregistrée : la colonne de la base manque (scripts/sql/receitas-video.sql).",
         "video_title": "Vidéo de préparation",
+        "related_title": "Vous aimerez aussi",
         "video_open": "Voir la vidéo",
         "prep_time_value": "{{minutes}} min",
         "difficulty_easy": "Facile",
