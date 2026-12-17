@@ -21,6 +21,7 @@ import {
 import { RecipeCard } from './components/RecipeCard.tsx';
 import { RecipeForm } from './components/RecipeForm.tsx';
 import { RecipeDetail } from './components/RecipeDetail.tsx';
+import { relatedRecipes } from './utils/relatedRecipes';
 import { IngredientManager } from './components/IngredientManager.tsx';
 import { IngredientExplorer } from './components/IngredientExplorer.tsx';
 import { IngredientDetailView } from './components/IngredientDetailView.tsx';
@@ -707,6 +708,14 @@ export default function App() {
     }
   };
 
+  // "Você também pode gostar" no fim da receita aberta.
+  const receitasRelacionadas = useMemo(
+    () => selectedRecipe
+      ? relatedRecipes(selectedRecipe, recipes).map(r => ({ ...r, isFavorite: favoritos.has(r.id) }))
+      : [],
+    [selectedRecipe, recipes, favoritos],
+  );
+
   const openDetail = (recipe: DrinkRecipe) => { setSelectedRecipe(recipe); pushView('DETAIL'); };
   const openEdit = (recipe: DrinkRecipe) => { setSelectedRecipe(recipe); pushView('FORM'); };
   const openCreate = () => { setSelectedRecipe(null); pushView('FORM'); };
@@ -1158,7 +1167,7 @@ export default function App() {
                 />
               )}
               {viewState === 'INGREDIENT_DETAIL' && selectedIngredient && <IngredientDetailView ingredient={selectedIngredient} relatedRecipes={recipesComFavoritos.filter(r => r.ingredients.some(i => i.name === selectedIngredient.name))} onBack={popView} onEdit={(id) => { setEditingIngredientId(id); pushView('INGREDIENTS'); }} onRecipeClick={openDetail} onToggleFavorite={handleToggleFavorite} isMaster={isMaster} />}
-              {viewState === 'DETAIL' && selectedRecipe && <RecipeDetail recipe={{ ...selectedRecipe, isFavorite: favoritos.has(selectedRecipe.id) }} onBack={popView} onEdit={openEdit} onDelete={handleDeleteRecipe} isMaster={isMaster} />}
+              {viewState === 'DETAIL' && selectedRecipe && <RecipeDetail recipe={{ ...selectedRecipe, isFavorite: favoritos.has(selectedRecipe.id) }} onBack={popView} onEdit={openEdit} onDelete={handleDeleteRecipe} isMaster={isMaster} relatedRecipes={receitasRelacionadas} onOpenRecipe={openDetail} onToggleFavorite={handleToggleFavorite} />}
               {viewState === 'LIQUOR_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="liquor" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'liquor')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'liquor')} />}
               {viewState === 'SYRUP_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="syrup" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'syrup')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'syrup')} />}
               {viewState === 'SPONSORS' && isMaster && <SponsorManager sponsors={sponsors} onSave={async (list) => { const saved = await saveSponsors(list); setSponsors(saved.length > 0 ? saved : FALLBACK_SPONSORS); }} onBack={popView} />}

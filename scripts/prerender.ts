@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSlugMap } from '../utils/slug.ts';
+import { relatedRecipes } from '../utils/relatedRecipes.ts';
 import { collectEntries, buildSitemapFiles } from '../utils/sitemap.ts';
 import { headHtml, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META, PageMeta } from '../utils/seoMeta.ts';
 import {
@@ -95,7 +96,9 @@ async function main() {
   itensReceita.sort((a, b) => a.title.localeCompare(b.title));
   for (const x of recipes) {
     const slug = rs.byId.get(x.id)!;
-    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug } as PreRecipe), recipeMeta(x, slug));
+    const related = relatedRecipes(x, recipes)
+      .map(o => ({ slug: rs.byId.get(o.id)!, title: o.title, imageUrl: o.imageUrl }));
+    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug, related } as PreRecipe), recipeMeta(x, slug));
   }
   for (const x of liqueurs) {
     const slug = ls.byId.get(String(x.id))!;

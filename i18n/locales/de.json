@@ -76,6 +76,7 @@
         "form_video_link_only": "Seite nicht erkannt: Das Rezept zeigt nur einen Button zum Öffnen des Videos.",
         "form_video_unavailable": "Das Video kann noch nicht gespeichert werden: Die Datenbankspalte fehlt (scripts/sql/receitas-video.sql).",
         "video_title": "Zubereitungsvideo",
+        "related_title": "Das könnte dir auch gefallen",
         "video_open": "Video ansehen",
         "prep_time_value": "{{minutes}} Min.",
         "difficulty_easy": "Einfach",

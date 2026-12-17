@@ -76,6 +76,7 @@
         "form_video_link_only": "Sitio no reconocido: la receta solo mostrará un botón para abrir el video.",
         "form_video_unavailable": "El video aún no se puede guardar: falta crear la columna en la base de datos (scripts/sql/receitas-video.sql).",
         "video_title": "Video de preparación",
+        "related_title": "También te puede gustar",
         "video_open": "Ver el video",
         "prep_time_value": "{{minutes}} min",
         "difficulty_easy": "Fácil",
