@@ -1017,7 +1017,9 @@ export default function App() {
                   </div>
 
                   <div className="flex flex-wrap justify-center gap-2 max-w-4xl mx-auto">
-                    {CATEGORIES.map((cat) => (
+                    {/* "Popular" saiu dos filtros a pedido do dono do site (2026-12-17); a
+                        categoria continua existindo nas receitas e no formulario. */}
+                    {CATEGORIES.filter(cat => cat !== 'Popular').map((cat) => (
                       <button
                         key={cat}
                         onClick={() => {
