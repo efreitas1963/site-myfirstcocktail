@@ -123,6 +123,10 @@ export function renderList(titulo: string, base: string, itens: PreItem[], subti
   return envolver(`<h1>${esc(titulo)}</h1>${p(subtitulo)}<ul>${cards}</ul>`);
 }
 
+export function renderNotFound(): string {
+  return envolver('<h1>Página não encontrada</h1><p>Esta página não existe. <a href="/">Veja todas as receitas</a>.</p>');
+}
+
 export function renderGlasses(): string {
   return envolver('<h1>Tipos de copos</h1><p>Guia dos copos usados em coquetéis.</p>');
 }

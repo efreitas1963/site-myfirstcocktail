@@ -34,6 +34,8 @@ import { PreMadeDetail } from './components/PreMadeDetail.tsx';
 import { PreMadeForm } from './components/PreMadeForm.tsx';
 import { MultiIngredientRecipes } from './components/MultiIngredientRecipes.tsx';
 import { SocialFooterLinks, YouTubeInvite } from './components/SocialLinks';
+import { CollectionBanner, CollectionView } from './components/Collections.tsx';
+import { colecaoPorSlug, receitasDaColecao, COLECAO_DESTAQUE_HOME, CARDS_NA_FAIXA } from './data/colecoes.ts';
 import { ChatBot } from './components/ChatBot.tsx';
 import { WebScraperModal } from './src/components/WebScraperModal.tsx';
 import { parseIngredients, downloadAndStoreRecipeImage, translateGarnish, matchCanonicalIngredientName } from './services/recipeProcessingService';
@@ -45,7 +47,7 @@ import { AccountMenu } from './components/AccountMenu.tsx';
 import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/favoritesService';
 import { buildSlugMap, SlugMap } from './utils/slug.ts';
 import { parseRoute, buildPath, ParsedRoute } from './utils/routes.ts';
-import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META } from './utils/seoMeta.ts';
+import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, collectionMeta, NOT_FOUND_META, STATIC_META } from './utils/seoMeta.ts';
 
 /**
  * CONFIGURAÇÃO DE PATROCINADORES
@@ -160,6 +162,8 @@ export default function App() {
   const [selectedMultiIngredients, setSelectedMultiIngredients] = useState<string[]>([]);
   const [editingIngredientId, setEditingIngredientId] = useState<string | null>(null);
   const [selectedPreMade, setSelectedPreMade] = useState<BasePreparation | null>(null);
+  // Slug da colecao aberta (/colecoes/<slug>); pode nao existir em data/colecoes.ts.
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const [preMadeType, setPreMadeType] = useState<'liquor' | 'syrup'>('syrup');
   const [isLoading, setIsLoading] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -207,6 +211,7 @@ export default function App() {
       ? (viewState === 'LIQUOR_DETAIL' ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id))
       : undefined,
     ingredientSlug: selectedIngredient ? ingredientSlugs.byId.get(String(selectedIngredient.id)) : undefined,
+    collectionSlug: selectedCollection ?? undefined,
     category: activeCategory,
     q: searchQuery.trim() ? searchQuery : undefined,
   });
@@ -242,6 +247,9 @@ export default function App() {
       } else if (route.view === 'INGREDIENT_DETAIL') {
         const i = nav.ingredientSlugs.bySlug.get(route.slug!);
         if (i) setSelectedIngredient(i); else valido = false;
+      } else if (route.view === 'COLLECTION') {
+        // Colecao inexistente fica na URL e a tela mostra "nao encontrada".
+        setSelectedCollection(route.slug!);
       }
     }
 
@@ -280,7 +288,7 @@ export default function App() {
     if (path === window.location.pathname + window.location.search) return;
     if (mudouTela) window.history.pushState(null, '', path);
     else window.history.replaceState(null, '', path);
-  }, [viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery, recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs]);
+  }, [viewState, selectedRecipe, selectedPreMade, selectedIngredient, selectedCollection, activeCategory, searchQuery, recipeSlugs, liqueurSlugs, syrupSlugs, ingredientSlugs]);
 
   // Title, description, Open Graph e canonical acompanham a tela atual (as
   // paginas pre-renderizadas ja nascem com eles; aqui cobre a navegacao
@@ -297,11 +305,16 @@ export default function App() {
       applyMeta(preMadeMeta(liquor ? 'licores' : 'xaropes', selectedPreMade, (liquor ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id)) || ''));
     } else if (viewState === 'INGREDIENT_DETAIL' && selectedIngredient) {
       applyMeta(ingredientMeta(selectedIngredient, ingredientSlugs.byId.get(String(selectedIngredient.id)) || ''));
+    } else if (viewState === 'COLLECTION') {
+      const c = colecaoPorSlug(selectedCollection ?? undefined);
+      applyMeta(c
+        ? collectionMeta(c, receitasColecaoAberta.map(r => ({ slug: recipeSlugs.byId.get(String(r.id)) || '', title: r.title, imageUrl: r.imageUrl })))
+        : NOT_FOUND_META);
     } else {
       // Home, /busca e /receitas/categoria/* usam os dados da home; as demais listas, os seus.
       applyMeta(STATIC_META[base] || STATIC_META['/']);
     }
-  }, [isLoading, viewState, selectedRecipe, selectedPreMade, selectedIngredient, activeCategory, searchQuery]);
+  }, [isLoading, viewState, selectedRecipe, selectedPreMade, selectedIngredient, selectedCollection, activeCategory, searchQuery]);
 
   // Carga inicial: com os dados prontos, abre o endereco em que a pessoa
   // chegou (ex.: /receitas/negroni).
@@ -718,6 +731,8 @@ export default function App() {
   );
 
   const openDetail = (recipe: DrinkRecipe) => { setSelectedRecipe(recipe); pushView('DETAIL'); };
+  const openCollection = (slug: string) => { setSelectedCollection(slug); pushView('COLLECTION'); };
+  const irParaHome = () => { setViewState('LIST'); setViewHistory([]); setSearchQuery(''); setActiveCategory('Todos'); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const openEdit = (recipe: DrinkRecipe) => { setSelectedRecipe(recipe); pushView('FORM'); };
   const openCreate = () => { setSelectedRecipe(null); pushView('FORM'); };
 
@@ -755,6 +770,18 @@ export default function App() {
   const recipesComFavoritos = useMemo(
     () => recipes.map(r => ({ ...r, isFavorite: favoritos.has(r.id) })),
     [recipes, favoritos]
+  );
+
+  // Colecoes (data/colecoes.ts): a aberta em /colecoes/<slug> e a da faixa da home.
+  const slugDaReceita = (r: DrinkRecipe) => recipeSlugs.byId.get(String(r.id));
+  const receitasColecaoAberta = useMemo(() => {
+    const c = colecaoPorSlug(selectedCollection ?? undefined);
+    return c ? receitasDaColecao(c, recipesComFavoritos, slugDaReceita) : [];
+  }, [selectedCollection, recipesComFavoritos, recipeSlugs]);
+  const colecaoDestaque = colecaoPorSlug(COLECAO_DESTAQUE_HOME ?? undefined);
+  const receitasFaixaHome = useMemo(
+    () => colecaoDestaque ? receitasDaColecao(colecaoDestaque, recipesComFavoritos, slugDaReceita).slice(0, CARDS_NA_FAIXA) : [],
+    [colecaoDestaque, recipesComFavoritos, recipeSlugs],
   );
 
   const filteredRecipes = useMemo(() => {
@@ -1019,6 +1046,13 @@ export default function App() {
                     </button>
                   </div>
 
+                  {/* Faixa da colecao em destaque (data/colecoes.ts). Some durante
+                      busca, filtro de categoria ou favoritos, para nao empurrar
+                      o resultado para baixo. */}
+                  {colecaoDestaque && !searchQuery.trim() && activeCategory === 'Todos' && !showFavoritesOnly && (
+                    <CollectionBanner colecao={colecaoDestaque} receitas={receitasFaixaHome} onOpenCollection={openCollection} onOpenRecipe={openDetail} onToggleFavorite={handleToggleFavorite} />
+                  )}
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredRecipes.slice(0, visibleItems).map(r => <RecipeCard key={r.id} recipe={r} onToggleFavorite={handleToggleFavorite} onClick={openDetail} />)}
                   </div>
@@ -1171,6 +1205,7 @@ export default function App() {
                 />
               )}
               {viewState === 'INGREDIENT_DETAIL' && selectedIngredient && <IngredientDetailView ingredient={selectedIngredient} relatedRecipes={recipesComFavoritos.filter(r => r.ingredients.some(i => i.name === selectedIngredient.name))} onBack={popView} onEdit={(id) => { setEditingIngredientId(id); pushView('INGREDIENTS'); }} onRecipeClick={openDetail} onToggleFavorite={handleToggleFavorite} isMaster={isMaster} />}
+              {viewState === 'COLLECTION' && <CollectionView colecao={colecaoPorSlug(selectedCollection ?? undefined)} receitas={receitasColecaoAberta} onBack={viewHistory.length > 0 ? popView : irParaHome} onOpenCollection={openCollection} onOpenRecipe={openDetail} onToggleFavorite={handleToggleFavorite} />}
               {viewState === 'DETAIL' && selectedRecipe && <RecipeDetail recipe={{ ...selectedRecipe, isFavorite: favoritos.has(selectedRecipe.id) }} onBack={popView} onEdit={openEdit} onDelete={handleDeleteRecipe} isMaster={isMaster} relatedRecipes={receitasRelacionadas} onOpenRecipe={openDetail} onToggleFavorite={handleToggleFavorite} />}
               {viewState === 'LIQUOR_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="liquor" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'liquor')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'liquor')} />}
               {viewState === 'SYRUP_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="syrup" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'syrup')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'syrup')} />}
