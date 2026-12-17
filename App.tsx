@@ -33,6 +33,7 @@ import { PreMadeCard } from './components/PreMadeCard.tsx';
 import { PreMadeDetail } from './components/PreMadeDetail.tsx';
 import { PreMadeForm } from './components/PreMadeForm.tsx';
 import { MultiIngredientRecipes } from './components/MultiIngredientRecipes.tsx';
+import { SocialFooterLinks, YouTubeInvite } from './components/SocialLinks';
 import { ChatBot } from './components/ChatBot.tsx';
 import { WebScraperModal } from './src/components/WebScraperModal.tsx';
 import { parseIngredients, downloadAndStoreRecipeImage, translateGarnish, matchCanonicalIngredientName } from './services/recipeProcessingService';
@@ -1027,6 +1028,9 @@ export default function App() {
                     </div>
                   )}
 
+                  {/* Convite para o canal do YouTube, abaixo da grade de receitas. */}
+                  <YouTubeInvite />
+
                   <div className={`mt-16 py-10 border-y border-brand-100/30 overflow-hidden ${sponsors.some(sp => sp.visible !== false) ? '' : 'hidden'}`}>
                     <div className="flex flex-col items-center mb-6">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">{t('common.sponsors_title')}</span>
@@ -1205,6 +1209,7 @@ export default function App() {
 
         <footer className="border-t border-brand-100 bg-white py-8 mt-auto text-slate-600">
           <div className="container mx-auto px-4 text-center">
+            <SocialFooterLinks />
             <p className="font-bold mb-1 text-brand-700 text-lg">MyFirstCocktail</p>
             <p className="text-slate-400 text-sm">© {new Date().getFullYear()} - {t('common.footer_made_with')}</p>
           </div>
