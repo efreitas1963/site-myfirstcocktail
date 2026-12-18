@@ -10,6 +10,7 @@ import { CardModelPicker } from './CardModelPicker.tsx';
 import { YouTubeIcon } from './SocialLinks';
 import { parseVideoUrl } from '../utils/videoEmbed';
 import { RecipeCard } from './RecipeCard.tsx';
+import { RecipeRating } from './RecipeRating.tsx';
 
 const DIFFICULTY_KEYS: Record<string, string> = {
   'Fácil': 'difficulty_easy',
@@ -391,6 +392,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
             ) : null}
           </div>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 shadow-sm drop-shadow-md">{recipe.title}</h1>
+          <RecipeRating recipeId={String(recipe.id)} />
           <p className="text-slate-100 text-sm max-w-2xl leading-relaxed drop-shadow-sm">{recipe.description}</p>
         </div>
       </div>

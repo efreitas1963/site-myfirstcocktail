@@ -106,7 +106,19 @@
       "Batido": "Secoué",
       "Mexido": "Mélangé",
       "Montado": "Au verre"
-    }
+    },
+    "rating_label": "Notez cette recette",
+    "rating_star_one": "{{count}} étoile",
+    "rating_star_other": "{{count}} étoiles",
+    "rating_count_one": "{{count}} avis",
+    "rating_count_other": "{{count}} avis",
+    "rating_first": "Soyez le premier à noter",
+    "rating_thanks_one": "Merci ! Votre note : {{count}} étoile",
+    "rating_thanks_other": "Merci ! Votre note : {{count}} étoiles",
+    "rating_yours_one": "Votre note : {{count}} étoile",
+    "rating_yours_other": "Votre note : {{count}} étoiles",
+    "rating_error": "Impossible d'enregistrer votre note. Réessayez.",
+    "rating_none": "Pas encore d'avis"
   },
   "premade": {
     "liqueurs_title": "Liqueurs Artisanales",

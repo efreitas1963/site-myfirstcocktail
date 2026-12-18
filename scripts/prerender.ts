@@ -100,6 +100,17 @@ async function main() {
     description: x.description || '', imageUrl: mapImageUrl(x.imageurl),
   }));
 
+  // Estrelas (scripts/sql/avaliacoes-receitas.sql). Sem a funcao no banco, ou
+  // se ela falhar, as paginas saem sem nota: nunca inventamos avaliacao.
+  const notas = new Map<string, { ratingValue: number; ratingCount: number }>();
+  {
+    const { data, error } = await supabase.rpc('recipe_rating_summary', { p_recipe_id: null });
+    if (error) console.warn(`[prerender] avaliacoes indisponiveis: ${error.message}`);
+    for (const n of (data as any[]) || []) {
+      if (Number(n.total) > 0) notas.set(String(n.recipe_id), { ratingValue: Number(n.average), ratingCount: Number(n.total) });
+    }
+  }
+
   const rs = buildSlugMap(recipes, x => x.title, x => x.category);
   const ls = buildSlugMap(liqueurs, x => x.title);
   const ss = buildSlugMap(syrups, x => x.title);
@@ -114,7 +125,8 @@ async function main() {
     const slug = rs.byId.get(x.id)!;
     const related = relatedRecipes(x, recipes)
       .map(o => ({ slug: rs.byId.get(o.id)!, title: o.title, imageUrl: o.imageUrl }));
-    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug, related } as PreRecipe), recipeMeta(x, slug));
+    const aggregateRating = notas.get(x.id);
+    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug, related, rating: aggregateRating } as PreRecipe), recipeMeta({ ...x, aggregateRating }, slug));
   }
   for (const x of liqueurs) {
     const slug = ls.byId.get(String(x.id))!;

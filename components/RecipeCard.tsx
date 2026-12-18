@@ -1,8 +1,9 @@
 import React from 'react';
-import { Heart, Wine, User, Timer, Gauge } from 'lucide-react';
+import { Heart, Wine, User, Timer, Gauge, Star } from 'lucide-react';
 import { DrinkRecipe } from '../types.ts';
 import { useTranslation } from 'react-i18next';
 import { formatAuthorDisplay } from '../services/recipeProcessingService';
+import { useRecipeRating } from '../services/ratingsService';
 
 const BADGE = 'inline-flex items-center gap-1 px-2 py-1 bg-brand-500 backdrop-blur-md border border-white/20 text-white text-[10px] leading-none font-bold rounded-md shadow-sm';
 
@@ -19,7 +20,8 @@ interface RecipeCardProps {
 }
 
 export const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onToggleFavorite, onClick }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const nota = useRecipeRating(String(recipe.id));
   // Pegamos apenas os 3 primeiros ingredientes para não poluir o card
   const displayIngredients = recipe.ingredients.slice(0, 3);
   const remainingCount = recipe.ingredients.length - 3;
@@ -85,6 +87,23 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onToggleFavorite
       <div className="p-5 flex flex-col flex-grow relative">
         <div className="mb-2">
           <h3 className="text-xl font-bold text-slate-800 leading-tight group-hover:text-brand-700 transition-colors">{recipe.title}</h3>
+          {/* Estrelas: média real, ou cinzas com "Sem avaliações" enquanto ninguém votou. */}
+          <div className="flex items-center gap-1 mt-1 text-xs font-semibold text-slate-600">
+            <span className="flex" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map(n => {
+                const acesa = !!nota && n <= Math.round(nota.average);
+                return <Star key={n} size={13} strokeWidth={1.8} className={acesa ? 'text-amber-400' : 'text-slate-300'} fill={acesa ? 'currentColor' : 'none'} />;
+              })}
+            </span>
+            {nota ? (
+              <>
+                <span>{new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(nota.average)}</span>
+                <span className="text-slate-400 font-medium">({t('recipe.rating_count', { count: nota.total })})</span>
+              </>
+            ) : (
+              <span className="text-slate-400 font-medium">{t('recipe.rating_none')}</span>
+            )}
+          </div>
           <div className="flex items-center gap-1 text-[10px] text-brand-400 font-medium italic mt-0.5">
             <User size={10} className="text-brand-300" />
             <span>{t('common.credit')}: {authorDisplay}</span>
