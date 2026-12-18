@@ -69,22 +69,23 @@
     "form_name_placeholder": "Bsp: Negroni",
     "form_author_placeholder": "Bsp: Internet oder Name des Barkeepers",
     "form_prep_time": "Zubereitungszeit (Min.)",
-        "form_difficulty": "Schwierigkeit",
-        "form_video_label": "Zubereitungsvideo (optional)",
-        "form_video_placeholder": "Link von YouTube, Instagram, TikTok oder Vimeo einfügen",
-        "form_video_help": "Um nur das Video ohne Instagram-Rahmen zu zeigen, lade die Datei hoch (bis {{max}} MB). Leer lassen, um kein Video anzuzeigen.",
-        "form_video_upload": "Video hochladen",
-        "form_video_uploading": "Wird hochgeladen...",
-        "form_video_remove": "Video entfernen",
-        "form_video_upload_error": "Das Video konnte nicht hochgeladen werden.",
-        "form_video_link_only": "Seite nicht erkannt: Das Rezept zeigt nur einen Button zum Öffnen des Videos.",
-        "form_video_unavailable": "Das Video kann noch nicht gespeichert werden: Die Datenbankspalte fehlt (scripts/sql/receitas-video.sql).",
-        "video_title": "Zubereitungsvideo",
-        "video_open": "Video ansehen",
-        "prep_time_value": "{{minutes}} Min.",
-        "difficulty_easy": "Einfach",
-        "difficulty_medium": "Mittel",
-        "difficulty_hard": "Schwer",
+    "form_difficulty": "Schwierigkeit",
+    "form_video_label": "Zubereitungsvideo (optional)",
+    "form_video_placeholder": "Link von YouTube, Instagram, TikTok oder Vimeo einfügen",
+    "form_video_help": "Um nur das Video ohne Instagram-Rahmen zu zeigen, lade die Datei hoch (bis {{max}} MB). Leer lassen, um kein Video anzuzeigen.",
+    "form_video_upload": "Video hochladen",
+    "form_video_uploading": "Wird hochgeladen...",
+    "form_video_remove": "Video entfernen",
+    "form_video_upload_error": "Das Video konnte nicht hochgeladen werden.",
+    "form_video_link_only": "Seite nicht erkannt: Das Rezept zeigt nur einen Button zum Öffnen des Videos.",
+    "form_video_unavailable": "Das Video kann noch nicht gespeichert werden: Die Datenbankspalte fehlt (scripts/sql/receitas-video.sql).",
+    "video_title": "Zubereitungsvideo",
+    "related_title": "Das könnte dir auch gefallen",
+    "video_open": "Video ansehen",
+    "prep_time_value": "{{minutes}} Min.",
+    "difficulty_easy": "Einfach",
+    "difficulty_medium": "Mittel",
+    "difficulty_hard": "Schwer",
     "form_garnish_placeholder": "Bsp: Orangenscheibe",
     "form_description_placeholder": "Eine kurze Geschichte oder Geschmacksbeschreibung...",
     "form_ingredients_placeholder": "Zutat (Bsp: Gin)",
@@ -334,5 +335,37 @@
     "disclaimer": "Bitte verantwortungsvoll genießen. Erst ab 18 Jahren.",
     "also_found": "Rezepte der Seite mit diesen Zutaten:",
     "uses_instead": "Enthält {{usa}}, nicht {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail auf YouTube",
+    "instagram_label": "MyFirstCocktail auf Instagram",
+    "youtube_invite_title": "Sieh zu, wie die Drinks entstehen",
+    "youtube_invite_text": "Auf unserem YouTube-Kanal kannst du die Zubereitung der Rezepte Schritt für Schritt verfolgen.",
+    "youtube_invite_button": "Auf YouTube folgen",
+    "watch_on_youtube": "Auf YouTube ansehen"
+  },
+  "collections": {
+    "featured": "Ausgewählte Sammlung",
+    "see_all": "Ganze Sammlung ansehen",
+    "recipes_count_one": "{{count}} Rezept",
+    "recipes_count_other": "{{count}} Rezepte",
+    "other": "Weitere Sammlungen",
+    "not_found_title": "Sammlung nicht gefunden",
+    "not_found_text": "Diese Sammlung gibt es nicht oder sie ist nicht mehr verfügbar. Wie wäre es mit allen Rezepten?",
+    "not_found_button": "Alle Rezepte ansehen",
+    "items": {
+      "natal": {
+        "title": "Weihnachtssammlung",
+        "description": "Festliche Drinks zum Anstoßen mit Familie und Freunden: Weihnachts-Margaritas, Wintercocktails und sogar ein alkoholfreier Mocktail."
+      },
+      "classicos": {
+        "title": "Klassiker",
+        "description": "Die klassischen Cocktails, die jeder Hobby-Barkeeper kennen sollte."
+      },
+      "sem-alcool": {
+        "title": "Alkoholfrei",
+        "description": "Alkoholfreie Drinks (Mocktails) voller Geschmack, für jedes Alter und für alle, die nicht trinken."
+      }
+    }
   }
 }

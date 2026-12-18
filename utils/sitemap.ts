@@ -6,6 +6,7 @@
 //    plano B).
 import { buildSlugMap } from './slug.ts';
 import { SITE_URL } from './seoMeta.ts';
+import { COLECOES } from '../data/colecoes.ts';
 
 export interface SitemapEntry {
   loc: string;
@@ -66,6 +67,7 @@ export async function collectEntries(supabase: Cliente): Promise<SitemapEntry[]>
     { loc: `${SITE_URL}/ingredientes`, lastmod: maisRecente(i) },
     { loc: `${SITE_URL}/copos`, lastmod: maisRecente(g) },
   ];
+  for (const c of COLECOES) e.push({ loc: `${SITE_URL}/colecoes/${c.slug}`, lastmod: maisRecente(r) });
   for (const x of receitas) e.push({ loc: `${SITE_URL}/receitas/${rs.byId.get(x.id)}`, lastmod: lm(x.raw) });
   for (const x of licores) e.push({ loc: `${SITE_URL}/licores/${ls.byId.get(x.id)}`, lastmod: lm(x.raw) });
   for (const x of xaropes) e.push({ loc: `${SITE_URL}/xaropes/${ss.byId.get(x.id)}`, lastmod: lm(x.raw) });

@@ -12,6 +12,10 @@ import { createClient } from '@supabase/supabase-js';
 
 const SITE_URL = 'https://myfirstcocktail.com.br';
 
+// Copia dos slugs de data/colecoes.ts (este arquivo nao pode importar de la).
+// Coleção nova no site: acrescente o slug aqui tambem.
+const COLECOES_SLUGS = ['natal', 'classicos', 'sem-alcool'];
+
 // ---- copia de utils/slug.ts ----
 // Slugs das URLs (/receitas/negroni). Calculados no codigo a partir do nome —
 // o banco nao tem coluna `slug`. Por isso a mesma entrada precisa dar sempre o
@@ -138,6 +142,7 @@ async function collectEntries(supabase: Cliente): Promise<SitemapEntry[]> {
     { loc: `${SITE_URL}/ingredientes`, lastmod: maisRecente(i) },
     { loc: `${SITE_URL}/copos`, lastmod: maisRecente(g) },
   ];
+  for (const slug of COLECOES_SLUGS) e.push({ loc: `${SITE_URL}/colecoes/${slug}`, lastmod: maisRecente(r) });
   for (const x of receitas) e.push({ loc: `${SITE_URL}/receitas/${rs.byId.get(x.id)}`, lastmod: lm(x.raw) });
   for (const x of licores) e.push({ loc: `${SITE_URL}/licores/${ls.byId.get(x.id)}`, lastmod: lm(x.raw) });
   for (const x of xaropes) e.push({ loc: `${SITE_URL}/xaropes/${ss.byId.get(x.id)}`, lastmod: lm(x.raw) });

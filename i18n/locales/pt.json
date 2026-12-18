@@ -69,22 +69,23 @@
     "form_name_placeholder": "Ex: Negroni",
     "form_author_placeholder": "Ex: Internet ou Nome do Bartender",
     "form_prep_time": "Tempo de preparo (min)",
-        "form_difficulty": "Dificuldade",
-        "form_video_label": "Vídeo de preparo (opcional)",
-        "form_video_placeholder": "Cole o link do YouTube, Instagram, TikTok ou Vimeo",
-        "form_video_help": "Para mostrar só o vídeo, sem a moldura do Instagram, envie o arquivo (até {{max}} MB). Deixe em branco para não mostrar vídeo.",
-        "form_video_upload": "Enviar vídeo",
-        "form_video_uploading": "Enviando...",
-        "form_video_remove": "Remover vídeo",
-        "form_video_upload_error": "Não foi possível enviar o vídeo.",
-        "form_video_link_only": "Não reconheci este site: a receita vai mostrar só um botão para abrir o vídeo.",
-        "form_video_unavailable": "O vídeo ainda não pode ser salvo: falta criar a coluna no banco (scripts/sql/receitas-video.sql).",
-        "video_title": "Vídeo de preparo",
-        "video_open": "Assistir ao vídeo",
-        "prep_time_value": "{{minutes}} min",
-        "difficulty_easy": "Fácil",
-        "difficulty_medium": "Média",
-        "difficulty_hard": "Difícil",
+    "form_difficulty": "Dificuldade",
+    "form_video_label": "Vídeo de preparo (opcional)",
+    "form_video_placeholder": "Cole o link do YouTube, Instagram, TikTok ou Vimeo",
+    "form_video_help": "Para mostrar só o vídeo, sem a moldura do Instagram, envie o arquivo (até {{max}} MB). Deixe em branco para não mostrar vídeo.",
+    "form_video_upload": "Enviar vídeo",
+    "form_video_uploading": "Enviando...",
+    "form_video_remove": "Remover vídeo",
+    "form_video_upload_error": "Não foi possível enviar o vídeo.",
+    "form_video_link_only": "Não reconheci este site: a receita vai mostrar só um botão para abrir o vídeo.",
+    "form_video_unavailable": "O vídeo ainda não pode ser salvo: falta criar a coluna no banco (scripts/sql/receitas-video.sql).",
+    "video_title": "Vídeo de preparo",
+    "related_title": "Você também pode gostar",
+    "video_open": "Assistir ao vídeo",
+    "prep_time_value": "{{minutes}} min",
+    "difficulty_easy": "Fácil",
+    "difficulty_medium": "Média",
+    "difficulty_hard": "Difícil",
     "form_garnish_placeholder": "Ex: Fatia de laranja",
     "form_description_placeholder": "Uma breve história ou descrição do sabor...",
     "form_ingredients_placeholder": "Ingrediente (ex: Gin)",
@@ -334,5 +335,37 @@
     "disclaimer": "Beba com moderação. Proibido para menores de 18 anos.",
     "also_found": "Receitas do site com esses ingredientes:",
     "uses_instead": "Leva {{usa}}, não {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail no YouTube",
+    "instagram_label": "MyFirstCocktail no Instagram",
+    "youtube_invite_title": "Veja os drinks sendo feitos",
+    "youtube_invite_text": "No nosso canal do YouTube você acompanha o preparo das receitas passo a passo.",
+    "youtube_invite_button": "Seguir no YouTube",
+    "watch_on_youtube": "Ver no YouTube"
+  },
+  "collections": {
+    "featured": "Coleção em destaque",
+    "see_all": "Ver a coleção completa",
+    "recipes_count_one": "{{count}} receita",
+    "recipes_count_other": "{{count}} receitas",
+    "other": "Outras coleções",
+    "not_found_title": "Coleção não encontrada",
+    "not_found_text": "Esta coleção não existe ou saiu do ar. Que tal ver todas as receitas?",
+    "not_found_button": "Ver todas as receitas",
+    "items": {
+      "natal": {
+        "title": "Coleção de Natal",
+        "description": "Drinks natalinos para brindar com a família e os amigos: margaritas de Natal, coquetéis de inverno e até um mocktail sem álcool."
+      },
+      "classicos": {
+        "title": "Clássicos",
+        "description": "Os coquetéis clássicos que todo bartender caseiro precisa saber fazer."
+      },
+      "sem-alcool": {
+        "title": "Sem álcool",
+        "description": "Drinks sem álcool (mocktails) cheios de sabor, para todas as idades e para quem não bebe."
+      }
+    }
   }
 }

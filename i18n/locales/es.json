@@ -69,22 +69,23 @@
     "form_name_placeholder": "Ej: Negroni",
     "form_author_placeholder": "Ej: Internet o Nombre del Bartender",
     "form_prep_time": "Tiempo de preparación (min)",
-        "form_difficulty": "Dificultad",
-        "form_video_label": "Video de preparación (opcional)",
-        "form_video_placeholder": "Pega el enlace de YouTube, Instagram, TikTok o Vimeo",
-        "form_video_help": "Para mostrar solo el video, sin el marco de Instagram, sube el archivo (hasta {{max}} MB). Déjalo en blanco para no mostrar video.",
-        "form_video_upload": "Subir video",
-        "form_video_uploading": "Subiendo...",
-        "form_video_remove": "Quitar video",
-        "form_video_upload_error": "No se pudo subir el video.",
-        "form_video_link_only": "Sitio no reconocido: la receta solo mostrará un botón para abrir el video.",
-        "form_video_unavailable": "El video aún no se puede guardar: falta crear la columna en la base de datos (scripts/sql/receitas-video.sql).",
-        "video_title": "Video de preparación",
-        "video_open": "Ver el video",
-        "prep_time_value": "{{minutes}} min",
-        "difficulty_easy": "Fácil",
-        "difficulty_medium": "Media",
-        "difficulty_hard": "Difícil",
+    "form_difficulty": "Dificultad",
+    "form_video_label": "Video de preparación (opcional)",
+    "form_video_placeholder": "Pega el enlace de YouTube, Instagram, TikTok o Vimeo",
+    "form_video_help": "Para mostrar solo el video, sin el marco de Instagram, sube el archivo (hasta {{max}} MB). Déjalo en blanco para no mostrar video.",
+    "form_video_upload": "Subir video",
+    "form_video_uploading": "Subiendo...",
+    "form_video_remove": "Quitar video",
+    "form_video_upload_error": "No se pudo subir el video.",
+    "form_video_link_only": "Sitio no reconocido: la receta solo mostrará un botón para abrir el video.",
+    "form_video_unavailable": "El video aún no se puede guardar: falta crear la columna en la base de datos (scripts/sql/receitas-video.sql).",
+    "video_title": "Video de preparación",
+    "related_title": "También te puede gustar",
+    "video_open": "Ver el video",
+    "prep_time_value": "{{minutes}} min",
+    "difficulty_easy": "Fácil",
+    "difficulty_medium": "Media",
+    "difficulty_hard": "Difícil",
     "form_garnish_placeholder": "Ej: Rodaja de naranja",
     "form_description_placeholder": "Una breve historia o descripción del sabor...",
     "form_ingredients_placeholder": "Ingrediente (ej: Ginebra)",
@@ -334,5 +335,37 @@
     "disclaimer": "Bebe con moderación. Prohibido para menores de 18 años.",
     "also_found": "Recetas del sitio con esos ingredientes:",
     "uses_instead": "Lleva {{usa}}, no {{pediu}}"
+  },
+  "social": {
+    "youtube_label": "MyFirstCocktail en YouTube",
+    "instagram_label": "MyFirstCocktail en Instagram",
+    "youtube_invite_title": "Mira cómo se preparan los tragos",
+    "youtube_invite_text": "En nuestro canal de YouTube puedes seguir la preparación de las recetas paso a paso.",
+    "youtube_invite_button": "Seguir en YouTube",
+    "watch_on_youtube": "Ver en YouTube"
+  },
+  "collections": {
+    "featured": "Colección destacada",
+    "see_all": "Ver la colección completa",
+    "recipes_count_one": "{{count}} receta",
+    "recipes_count_other": "{{count}} recetas",
+    "other": "Otras colecciones",
+    "not_found_title": "Colección no encontrada",
+    "not_found_text": "Esta colección no existe o ya no está disponible. ¿Qué tal ver todas las recetas?",
+    "not_found_button": "Ver todas las recetas",
+    "items": {
+      "natal": {
+        "title": "Colección de Navidad",
+        "description": "Tragos navideños para brindar con la familia y los amigos: margaritas de Navidad, cócteles de invierno y hasta un mocktail sin alcohol."
+      },
+      "classicos": {
+        "title": "Clásicos",
+        "description": "Los cócteles clásicos que todo bartender casero debe saber preparar."
+      },
+      "sem-alcool": {
+        "title": "Sin alcohol",
+        "description": "Tragos sin alcohol (mocktails) llenos de sabor, para todas las edades y para quien no bebe."
+      }
+    }
   }
 }

@@ -15,6 +15,7 @@ export interface PathContext {
   recipeSlug?: string;
   preMadeSlug?: string;
   ingredientSlug?: string;
+  collectionSlug?: string;
   category?: DrinkCategory;
   q?: string;
 }
@@ -55,6 +56,10 @@ export function parseRoute(pathname: string, search = ''): ParsedRoute | null {
       return segs.length === 2 ? { view: 'INGREDIENT_DETAIL', slug: b } : null;
     case 'copos':
       return segs.length === 1 ? { view: 'GLASS_GUIDE' } : null;
+    case 'colecoes':
+      // Coleção que nao existe tambem abre a tela (ela mostra "nao encontrada");
+      // na Vercel essa URL ja chega com status 404.
+      return segs.length === 2 ? { view: 'COLLECTION', slug: b } : null;
     case 'busca':
       return segs.length === 1
         ? { view: 'LIST', q: new URLSearchParams(search).get('q') ?? '' }
@@ -91,6 +96,8 @@ export function buildPath(view: ViewState, ctx: PathContext = {}): string | null
       return ctx.ingredientSlug ? `/ingredientes/${ctx.ingredientSlug}` : null;
     case 'GLASS_GUIDE':
       return '/copos';
+    case 'COLLECTION':
+      return ctx.collectionSlug ? `/colecoes/${ctx.collectionSlug}` : null;
     default:
       return null;
   }
