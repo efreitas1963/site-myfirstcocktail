@@ -117,7 +117,8 @@
     "rating_thanks_other": "Thanks! Your rating: {{count}} stars",
     "rating_yours_one": "Your rating: {{count}} star",
     "rating_yours_other": "Your rating: {{count}} stars",
-    "rating_error": "Couldn't save your rating. Please try again."
+    "rating_error": "Couldn't save your rating. Please try again.",
+    "rating_none": "No ratings yet"
   },
   "premade": {
     "liqueurs_title": "Artisanal Liqueurs",

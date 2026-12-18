@@ -4,6 +4,7 @@
 //
 // Um voto por navegador por receita: o navegador guarda um codigo aleatorio
 // (voter_id) e a nota dada a cada receita. Votar de novo troca a nota.
+import { useEffect, useState } from 'react';
 import { supabase } from './supabaseService';
 
 export interface RatingSummary {
@@ -61,6 +62,7 @@ export async function getRatingSummary(recipeId: string): Promise<RatingSummary 
   }
   const resumo = normalizar(Array.isArray(data) ? data[0] : data);
   cache.set(recipeId, resumo);
+  avisar();
   return resumo;
 }
 
@@ -77,5 +79,41 @@ export async function rateRecipe(recipeId: string, rating: number): Promise<Rati
   try { localStorage.setItem(VOTES_KEY, JSON.stringify(votos)); } catch { /* sem storage */ }
   const resumo = normalizar(Array.isArray(data) ? data[0] : data);
   cache.set(recipeId, resumo);
+  avisar();
   return resumo;
+}
+
+// ---------------------------------------------------------------------------
+// Médias de TODAS as receitas, para os cards das listas. Busca uma vez por
+// visita; um voto atualiza o card da receita na hora.
+// ---------------------------------------------------------------------------
+type Ouvinte = () => void;
+const ouvintes = new Set<Ouvinte>();
+let todasPedidas = false;
+const avisar = () => ouvintes.forEach(f => f());
+
+function carregarTodas() {
+  if (todasPedidas) return;
+  todasPedidas = true;
+  supabase.rpc('recipe_rating_summary', { p_recipe_id: null }).then(({ data, error }) => {
+    if (error) { console.warn('[avaliacoes] medias indisponiveis:', error.message); return; }
+    for (const linha of (data as any[]) || []) {
+      const id = String(linha.recipe_id);
+      if (!cache.has(id)) cache.set(id, normalizar(linha));
+    }
+    avisar();
+  });
+}
+
+/** Média da receita para o card (undefined = sem votos ou ainda carregando). */
+export function useRecipeRating(recipeId: string): RatingSummary | undefined {
+  const [, forcar] = useState(0);
+  useEffect(() => {
+    carregarTodas();
+    const f = () => forcar(n => n + 1);
+    ouvintes.add(f);
+    return () => { ouvintes.delete(f); };
+  }, []);
+  const r = cache.get(recipeId);
+  return r && r.total > 0 ? r : undefined;
 }

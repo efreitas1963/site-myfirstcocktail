@@ -117,7 +117,8 @@
     "rating_thanks_other": "Obrigado! Sua nota: {{count}} estrelas",
     "rating_yours_one": "Sua nota: {{count}} estrela",
     "rating_yours_other": "Sua nota: {{count}} estrelas",
-    "rating_error": "Não foi possível salvar sua nota. Tente de novo."
+    "rating_error": "Não foi possível salvar sua nota. Tente de novo.",
+    "rating_none": "Sem avaliações"
   },
   "premade": {
     "liqueurs_title": "Licores Artesanais",

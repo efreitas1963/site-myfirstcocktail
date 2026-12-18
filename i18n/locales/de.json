@@ -117,7 +117,8 @@
     "rating_thanks_other": "Danke! Deine Bewertung: {{count}} Sterne",
     "rating_yours_one": "Deine Bewertung: {{count}} Stern",
     "rating_yours_other": "Deine Bewertung: {{count}} Sterne",
-    "rating_error": "Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen."
+    "rating_error": "Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "rating_none": "Noch keine Bewertungen"
   },
   "premade": {
     "liqueurs_title": "Handwerkliche Liköre",
