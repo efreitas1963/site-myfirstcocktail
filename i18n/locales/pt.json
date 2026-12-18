@@ -375,5 +375,22 @@
         "description": "Drinks sem álcool (mocktails) cheios de sabor, para todas as idades e para quem não bebe."
       }
     }
+  },
+  "newsletter": {
+    "title": "1 drink novo por semana",
+    "promise": "Receba uma receita nova toda semana no seu e-mail. Sem spam, e você sai quando quiser.",
+    "email_label": "Seu e-mail",
+    "placeholder": "seu@email.com",
+    "button": "Assinar",
+    "success": "Pronto! Você entrou para a lista.",
+    "already": "Este e-mail já está na lista. Obrigado!",
+    "invalid": "Esse e-mail não parece certo. Confira e tente de novo.",
+    "error": "Não foi possível assinar agora. Tente de novo daqui a pouco.",
+    "cancel_title": "Cancelar a newsletter",
+    "cancel_text": "Confirme o e-mail abaixo para não receber mais o drink da semana.",
+    "cancel_button": "Cancelar inscrição",
+    "cancel_done_title": "Inscrição cancelada",
+    "cancel_done_text": "Você não vai mais receber nossos e-mails. Se mudar de ideia, é só assinar de novo no site.",
+    "back_home": "Voltar para as receitas"
   }
 }

@@ -97,7 +97,8 @@ export type ViewState =
   | 'PREMADE_FORM'
   | 'MULTI_INGREDIENT_RECIPES'
   | 'SPONSORS'
-  | 'COLLECTION';
+  | 'COLLECTION'
+  | 'NEWSLETTER_CANCEL';
 
 export interface FilterState {
   search: string;

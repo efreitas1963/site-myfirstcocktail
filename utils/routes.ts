@@ -60,6 +60,9 @@ export function parseRoute(pathname: string, search = ''): ParsedRoute | null {
       // Coleção que nao existe tambem abre a tela (ela mostra "nao encontrada");
       // na Vercel essa URL ja chega com status 404.
       return segs.length === 2 ? { view: 'COLLECTION', slug: b } : null;
+    case 'newsletter':
+      // Link de cancelamento dos e-mails; o ?email=... fica na URL.
+      return segs.length === 2 && b === 'cancelar' ? { view: 'NEWSLETTER_CANCEL' } : null;
     case 'busca':
       return segs.length === 1
         ? { view: 'LIST', q: new URLSearchParams(search).get('q') ?? '' }

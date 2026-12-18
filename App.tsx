@@ -37,6 +37,7 @@ import { SocialFooterLinks, YouTubeInvite } from './components/SocialLinks';
 import { CollectionBanner, CollectionView } from './components/Collections.tsx';
 import { colecaoPorSlug, receitasDaColecao, COLECAO_DESTAQUE_HOME, CARDS_NA_FAIXA } from './data/colecoes.ts';
 import { ChatBot } from './components/ChatBot.tsx';
+import { NewsletterSignup, NewsletterCancel } from './components/Newsletter.tsx';
 import { WebScraperModal } from './src/components/WebScraperModal.tsx';
 import { parseIngredients, downloadAndStoreRecipeImage, translateGarnish, matchCanonicalIngredientName } from './services/recipeProcessingService';
 import { capitalizeSentences, ExtractedRecipe } from './services/firecrawlService';
@@ -1073,6 +1074,9 @@ export default function App() {
                   {/* Convite para o canal do YouTube, abaixo da grade de receitas. */}
                   <YouTubeInvite />
 
+                  {/* Newsletter "1 drink novo por semana" (so a captacao de e-mails). */}
+                  <NewsletterSignup variante="home" origem="home" />
+
                   <div className={`mt-16 py-10 border-y border-brand-100/30 overflow-hidden ${sponsors.some(sp => sp.visible !== false) ? '' : 'hidden'}`}>
                     <div className="flex flex-col items-center mb-6">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">{t('common.sponsors_title')}</span>
@@ -1218,6 +1222,7 @@ export default function App() {
               {viewState === 'LIQUOR_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="liquor" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'liquor')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'liquor')} />}
               {viewState === 'SYRUP_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="syrup" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'syrup')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'syrup')} />}
               {viewState === 'SPONSORS' && isMaster && <SponsorManager sponsors={sponsors} onSave={async (list) => { const saved = await saveSponsors(list); setSponsors(saved.length > 0 ? saved : FALLBACK_SPONSORS); }} onBack={popView} />}
+              {viewState === 'NEWSLETTER_CANCEL' && <NewsletterCancel onVoltar={irParaHome} />}
               {viewState === 'GLASS_GUIDE' && <GlassGuide glasses={glasses} onBack={popView} onSave={async (g) => { await saveGlass(g); loadData(); }} onDelete={async (id) => { await deleteGlass(id); loadData(); }} isMaster={isMaster} />}
               {viewState === 'FORM' && <RecipeForm initialData={selectedRecipe || undefined} onSave={handleSaveRecipe} onCancel={popView} availableIngredients={ingredients} />}
               {viewState === 'PREMADE_FORM' && <PreMadeForm initialData={selectedPreMade || undefined} type={preMadeType} onSave={handleSavePreMade} onCancel={popView} />}
@@ -1252,6 +1257,10 @@ export default function App() {
 
         <footer className="border-t border-brand-100 bg-white py-8 mt-auto text-slate-600">
           <div className="container mx-auto px-4 text-center">
+            {/* Na tela inicial o bloco grande ja aparece acima; no rodape fica a versao compacta. */}
+            {!(viewState === 'LIST' && !searchQuery.trim() && activeCategory === 'Todos' && !showFavoritesOnly) && viewState !== 'NEWSLETTER_CANCEL' && (
+              <NewsletterSignup variante="rodape" origem={viewState === 'DETAIL' ? 'receita' : 'rodape'} />
+            )}
             <SocialFooterLinks />
             <p className="font-bold mb-1 text-brand-700 text-lg">MyFirstCocktail</p>
             <p className="text-slate-400 text-sm">© {new Date().getFullYear()} - {t('common.footer_made_with')}</p>
