@@ -106,7 +106,18 @@
       "Batido": "Geschüttelt",
       "Mexido": "Gerührt",
       "Montado": "Im Glas gebaut"
-    }
+    },
+    "rating_label": "Rezept bewerten",
+    "rating_star_one": "{{count}} Stern",
+    "rating_star_other": "{{count}} Sterne",
+    "rating_count_one": "{{count}} Bewertung",
+    "rating_count_other": "{{count}} Bewertungen",
+    "rating_first": "Sei der Erste, der bewertet",
+    "rating_thanks_one": "Danke! Deine Bewertung: {{count}} Stern",
+    "rating_thanks_other": "Danke! Deine Bewertung: {{count}} Sterne",
+    "rating_yours_one": "Deine Bewertung: {{count}} Stern",
+    "rating_yours_other": "Deine Bewertung: {{count}} Sterne",
+    "rating_error": "Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "premade": {
     "liqueurs_title": "Handwerkliche Liköre",

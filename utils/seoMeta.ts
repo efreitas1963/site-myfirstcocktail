@@ -284,3 +284,18 @@ export function applyMeta(m: PageMeta): void {
     }
   }
 }
+
+/**
+ * Atualiza (ou tira) o aggregateRating do bloco Recipe ja aplicado na pagina,
+ * quando a media chega do banco ou muda com um voto. Sem votos, o campo some.
+ */
+export function updateRecipeRatingLd(rating: { ratingValue: number; ratingCount: number } | null): void {
+  document.head.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]').forEach(el => {
+    let bloco: Record<string, unknown>;
+    try { bloco = JSON.parse(el.textContent || ''); } catch { return; }
+    if (bloco['@type'] !== 'Recipe') return;
+    if (rating && rating.ratingCount > 0) bloco.aggregateRating = { '@type': 'AggregateRating', ...rating };
+    else delete bloco.aggregateRating;
+    el.textContent = JSON.stringify(bloco);
+  });
+}

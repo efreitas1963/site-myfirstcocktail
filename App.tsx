@@ -47,6 +47,7 @@ import { AccountMenu } from './components/AccountMenu.tsx';
 import { listarFavoritos, adicionarFavorito, removerFavorito } from './services/favoritesService';
 import { buildSlugMap, SlugMap } from './utils/slug.ts';
 import { parseRoute, buildPath, ParsedRoute } from './utils/routes.ts';
+import { cachedRating } from './services/ratingsService';
 import { applyMeta, recipeMeta, preMadeMeta, ingredientMeta, collectionMeta, NOT_FOUND_META, STATIC_META } from './utils/seoMeta.ts';
 
 /**
@@ -299,7 +300,12 @@ export default function App() {
     if (path === null) return;
     const base = path.split('?')[0];
     if (viewState === 'DETAIL' && selectedRecipe) {
-      applyMeta(recipeMeta(selectedRecipe, recipeSlugs.byId.get(String(selectedRecipe.id)) || ''));
+      // Media de estrelas ja buscada nesta visita (a RecipeRating atualiza ao chegar/votar).
+      const nota = cachedRating(String(selectedRecipe.id));
+      applyMeta(recipeMeta(
+        { ...selectedRecipe, aggregateRating: nota && nota.total > 0 ? { ratingValue: nota.average, ratingCount: nota.total } : undefined },
+        recipeSlugs.byId.get(String(selectedRecipe.id)) || '',
+      ));
     } else if ((viewState === 'LIQUOR_DETAIL' || viewState === 'SYRUP_DETAIL') && selectedPreMade) {
       const liquor = viewState === 'LIQUOR_DETAIL';
       applyMeta(preMadeMeta(liquor ? 'licores' : 'xaropes', selectedPreMade, (liquor ? liqueurSlugs : syrupSlugs).byId.get(String(selectedPreMade.id)) || ''));

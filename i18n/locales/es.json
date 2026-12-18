@@ -106,7 +106,18 @@
       "Batido": "Agitado",
       "Mexido": "Mezclado",
       "Montado": "Directo"
-    }
+    },
+    "rating_label": "Valora esta receta",
+    "rating_star_one": "{{count}} estrella",
+    "rating_star_other": "{{count}} estrellas",
+    "rating_count_one": "{{count}} valoración",
+    "rating_count_other": "{{count}} valoraciones",
+    "rating_first": "Sé el primero en valorar",
+    "rating_thanks_one": "¡Gracias! Tu nota: {{count}} estrella",
+    "rating_thanks_other": "¡Gracias! Tu nota: {{count}} estrellas",
+    "rating_yours_one": "Tu nota: {{count}} estrella",
+    "rating_yours_other": "Tu nota: {{count}} estrellas",
+    "rating_error": "No se pudo guardar tu nota. Inténtalo de nuevo."
   },
   "premade": {
     "liqueurs_title": "Licores Artesanales",

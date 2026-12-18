@@ -21,6 +21,8 @@ export interface PreRecipe extends PreItem {
   difficulty?: string;
   // "Você também pode gostar": links reais para as receitas parecidas.
   related?: PreItem[];
+  // Media real de estrelas (so quando houver voto).
+  rating?: { ratingValue: number; ratingCount: number };
 }
 
 export interface PrePreMade extends PreItem {
@@ -73,12 +75,20 @@ export function renderRecipe(r: PreRecipe): string {
     r.author && `Autor: ${r.author}`,
   ].filter(Boolean) as string[];
   return envolver(
-    `<article><h1>${esc(r.title)}</h1>${img(r.imageUrl, r.title)}${p(r.description)}` +
+    `<article><h1>${esc(r.title)}</h1>${estrelas(r.rating)}${img(r.imageUrl, r.title)}${p(r.description)}` +
       `${ingredientes}${passos(r.instructions)}` +
       `${detalhes.length ? `<ul>${detalhes.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</article>` +
       relacionadas(r.related),
   );
 }
+
+/** "★★★★☆ 4,6 · 23 avaliações" — só com voto real. */
+export const estrelas = (n: { ratingValue: number; ratingCount: number } | undefined) => {
+  if (!n || n.ratingCount <= 0) return '';
+  const cheias = Math.max(0, Math.min(5, Math.round(n.ratingValue)));
+  const media = n.ratingValue.toFixed(1).replace('.', ',');
+  return `<p>${'★'.repeat(cheias)}${'☆'.repeat(5 - cheias)} ${media} · ${n.ratingCount} ${n.ratingCount === 1 ? 'avaliação' : 'avaliações'}</p>`;
+};
 
 const relacionadas = (lista: PreItem[] | undefined) =>
   lista && lista.length

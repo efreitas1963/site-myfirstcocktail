@@ -106,7 +106,18 @@
       "Batido": "Shaken",
       "Mexido": "Stirred",
       "Montado": "Built"
-    }
+    },
+    "rating_label": "Rate this recipe",
+    "rating_star_one": "{{count}} star",
+    "rating_star_other": "{{count}} stars",
+    "rating_count_one": "{{count}} rating",
+    "rating_count_other": "{{count}} ratings",
+    "rating_first": "Be the first to rate",
+    "rating_thanks_one": "Thanks! Your rating: {{count}} star",
+    "rating_thanks_other": "Thanks! Your rating: {{count}} stars",
+    "rating_yours_one": "Your rating: {{count}} star",
+    "rating_yours_other": "Your rating: {{count}} stars",
+    "rating_error": "Couldn't save your rating. Please try again."
   },
   "premade": {
     "liqueurs_title": "Artisanal Liqueurs",
