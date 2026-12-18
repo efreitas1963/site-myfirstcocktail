@@ -468,7 +468,7 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
             </div>
           )}
           {video.kind === 'file' && (
-            <video src={video.src} controls preload="metadata" playsInline className="mx-auto w-full max-w-3xl max-h-[70vh] rounded-xl border border-brand-100 shadow-sm bg-black" />
+            <video src={video.src} controls preload="metadata" playsInline className="block mx-auto w-auto max-w-full max-h-[75vh] rounded-xl shadow-sm" />
           )}
           {video.kind === 'link' && (
             <a href={video.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm">

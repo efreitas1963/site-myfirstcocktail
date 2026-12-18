@@ -3,7 +3,7 @@ import React, { useState, useRef } from 'react';
 import { X, Plus, Trash2, Save, Upload, Link as LinkIcon, Image as ImageIcon, User, Loader2, Video, AlertCircle } from 'lucide-react';
 import { DrinkRecipe, Ingredient, IngredientItem } from '../types';
 import { CATEGORIES, METHODS } from '../constants';
-import { uploadRecipeImage, receitasSuportamVideo } from '../services/supabaseService';
+import { uploadRecipeImage, uploadRecipeVideo, receitasSuportamVideo, VIDEO_MAX_MB } from '../services/supabaseService';
 import { parseVideoUrl } from '../utils/videoEmbed';
 import { useTranslation } from 'react-i18next';
 
@@ -35,6 +35,8 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
 
   const [imageInputMode, setImageInputMode] = useState<'url' | 'upload'>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 
   const handleInputChange = (field: keyof DrinkRecipe, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -111,6 +113,22 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
     } finally {
       setIsUploading(false);
       // Permite reenviar o mesmo arquivo depois de um erro.
+      e.target.value = '';
+    }
+  };
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingVideo(true);
+    try {
+      const url = await uploadRecipeVideo(file);
+      handleInputChange('videoUrl', url);
+    } catch (err: any) {
+      console.error('Erro no upload do vídeo:', err);
+      alert(err?.message || t('recipe.form_video_upload_error'));
+    } finally {
+      setIsUploadingVideo(false);
       e.target.value = '';
     }
   };
@@ -241,8 +259,17 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
 
             <div>
               <label className="flex items-center gap-2 text-slate-600 text-sm font-medium mb-1"><Video size={16} className="text-brand-500" /> {t('recipe.form_video_label')}</label>
-              <input type="url" value={formData.videoUrl || ''} onChange={(e) => handleInputChange('videoUrl', e.target.value)} className="w-full bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none" placeholder={t('recipe.form_video_placeholder')} />
-              <p className="text-xs text-slate-400 mt-1">{t('recipe.form_video_help')}</p>
+              <div className="flex gap-2">
+                <input type="url" value={formData.videoUrl || ''} onChange={(e) => handleInputChange('videoUrl', e.target.value)} className="flex-1 min-w-0 bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none" placeholder={t('recipe.form_video_placeholder')} />
+                <input type="file" ref={videoInputRef} onChange={handleVideoUpload} accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" className="hidden" />
+                <button type="button" disabled={isUploadingVideo || !receitasSuportamVideo()} onClick={() => videoInputRef.current?.click()} className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
+                  {isUploadingVideo ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />} {isUploadingVideo ? t('recipe.form_video_uploading') : t('recipe.form_video_upload')}
+                </button>
+                {formData.videoUrl && (
+                  <button type="button" onClick={() => handleInputChange('videoUrl', '')} className="flex-shrink-0 text-slate-400 hover:text-red-500 p-2" title={t('recipe.form_video_remove')}><Trash2 size={18} /></button>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">{t('recipe.form_video_help', { max: VIDEO_MAX_MB })}</p>
               {(formData.videoUrl || '').trim() !== '' && parseVideoUrl(formData.videoUrl)?.kind === 'link' && (
                 <p className="text-xs text-amber-700 mt-1">{t('recipe.form_video_link_only')}</p>
               )}
@@ -258,7 +285,7 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
 
         <div className="p-6 border-t border-slate-100 bg-white flex justify-end gap-3">
           <button onClick={onCancel} className="px-6 py-2.5 rounded-lg text-slate-500 hover:text-slate-700 font-medium">{t('common.cancel')}</button>
-          <button type="submit" disabled={isUploading} form="recipe-form" className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-lg font-medium flex items-center gap-2 shadow-lg shadow-brand-500/30 disabled:opacity-50">
+          <button type="submit" disabled={isUploading || isUploadingVideo} form="recipe-form" className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-lg font-medium flex items-center gap-2 shadow-lg shadow-brand-500/30 disabled:opacity-50">
             {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} {t('common.save')}
           </button>
         </div>
