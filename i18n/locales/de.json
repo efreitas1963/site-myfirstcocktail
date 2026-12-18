@@ -375,5 +375,22 @@
         "description": "Alkoholfreie Drinks (Mocktails) voller Geschmack, für jedes Alter und für alle, die nicht trinken."
       }
     }
+  },
+  "newsletter": {
+    "title": "1 neuer Drink pro Woche",
+    "promise": "Jede Woche ein neues Rezept per E-Mail. Kein Spam, jederzeit abbestellbar.",
+    "email_label": "Deine E-Mail",
+    "placeholder": "du@email.com",
+    "button": "Abonnieren",
+    "success": "Fertig! Du bist jetzt auf der Liste.",
+    "already": "Diese E-Mail ist schon auf der Liste. Danke!",
+    "invalid": "Diese E-Mail sieht nicht richtig aus. Bitte prüfen und erneut versuchen.",
+    "error": "Das Abonnieren hat gerade nicht geklappt. Bitte gleich noch einmal versuchen.",
+    "cancel_title": "Newsletter abbestellen",
+    "cancel_text": "Bestätige unten deine E-Mail, um den Drink der Woche nicht mehr zu erhalten.",
+    "cancel_button": "Abbestellen",
+    "cancel_done_title": "Abbestellt",
+    "cancel_done_text": "Du erhältst keine E-Mails mehr von uns. Wenn du es dir anders überlegst, abonniere einfach wieder auf der Seite.",
+    "back_home": "Zurück zu den Rezepten"
   }
 }
