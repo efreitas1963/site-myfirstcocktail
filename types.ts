@@ -96,7 +96,8 @@ export type ViewState =
   | 'SYRUP_DETAIL'
   | 'PREMADE_FORM'
   | 'MULTI_INGREDIENT_RECIPES'
-  | 'SPONSORS';
+  | 'SPONSORS'
+  | 'COLLECTION';
 
 export interface FilterState {
   search: string;

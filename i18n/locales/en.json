@@ -69,19 +69,19 @@
     "form_name_placeholder": "Ex: Negroni",
     "form_author_placeholder": "Ex: Internet or Bartender Name",
     "form_prep_time": "Prep time (min)",
-        "form_difficulty": "Difficulty",
-        "form_video_label": "How-to video (optional)",
-        "form_video_placeholder": "Paste a YouTube, Instagram, TikTok or Vimeo link",
-        "form_video_help": "Leave blank to show no video for this recipe.",
-        "form_video_link_only": "Site not recognized: the recipe will only show a button to open the video.",
-        "form_video_unavailable": "The video cannot be saved yet: the database column is missing (scripts/sql/receitas-video.sql).",
-        "video_title": "How-to video",
-        "related_title": "You might also like",
-        "video_open": "Watch the video",
-        "prep_time_value": "{{minutes}} min",
-        "difficulty_easy": "Easy",
-        "difficulty_medium": "Medium",
-        "difficulty_hard": "Hard",
+    "form_difficulty": "Difficulty",
+    "form_video_label": "How-to video (optional)",
+    "form_video_placeholder": "Paste a YouTube, Instagram, TikTok or Vimeo link",
+    "form_video_help": "Leave blank to show no video for this recipe.",
+    "form_video_link_only": "Site not recognized: the recipe will only show a button to open the video.",
+    "form_video_unavailable": "The video cannot be saved yet: the database column is missing (scripts/sql/receitas-video.sql).",
+    "video_title": "How-to video",
+    "related_title": "You might also like",
+    "video_open": "Watch the video",
+    "prep_time_value": "{{minutes}} min",
+    "difficulty_easy": "Easy",
+    "difficulty_medium": "Medium",
+    "difficulty_hard": "Hard",
     "form_garnish_placeholder": "Ex: Orange slice",
     "form_description_placeholder": "A short story or flavor description...",
     "form_ingredients_placeholder": "Ingredient (ex: Gin)",
@@ -339,5 +339,29 @@
     "youtube_invite_text": "On our YouTube channel you can follow each recipe being prepared step by step.",
     "youtube_invite_button": "Follow on YouTube",
     "watch_on_youtube": "Watch on YouTube"
+  },
+  "collections": {
+    "featured": "Featured collection",
+    "see_all": "See the full collection",
+    "recipes_count_one": "{{count}} recipe",
+    "recipes_count_other": "{{count}} recipes",
+    "other": "Other collections",
+    "not_found_title": "Collection not found",
+    "not_found_text": "This collection doesn't exist or is no longer available. How about browsing all the recipes?",
+    "not_found_button": "See all recipes",
+    "items": {
+      "natal": {
+        "title": "Christmas Collection",
+        "description": "Festive drinks to toast with family and friends: Christmas margaritas, winter cocktails and even an alcohol-free mocktail."
+      },
+      "classicos": {
+        "title": "Classics",
+        "description": "The classic cocktails every home bartender should know how to make."
+      },
+      "sem-alcool": {
+        "title": "Alcohol-free",
+        "description": "Flavorful alcohol-free drinks (mocktails) for all ages and for those who don't drink."
+      }
+    }
   }
 }

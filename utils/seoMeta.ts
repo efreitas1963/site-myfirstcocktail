@@ -15,6 +15,7 @@ export interface PageMeta {
   image?: string;          // relativa ou absoluta
   type?: 'website' | 'article';
   jsonLd?: object[];       // blocos JSON-LD (Recipe, BreadcrumbList...)
+  noindex?: boolean;       // pagina que o Google nao deve indexar (404)
 }
 
 const HOME_TITLE = 'MyFirstCocktail - Gerenciador de Drinks';
@@ -151,6 +152,49 @@ export function ingredientMeta(
   return { title: titulo(r.name, 'Ingrediente'), description, path: `/ingredientes/${slug}`, image: r.imageUrl, type: 'article' };
 }
 
+/**
+ * Pagina de colecao (/colecoes/natal). `receitas` sao as receitas da colecao,
+ * na ordem da pagina, para o bloco ItemList (lista de links do Google).
+ */
+export function collectionMeta(
+  c: { slug: string; titulo: string; descricao: string },
+  receitas: { slug: string; title: string; imageUrl?: string }[] = [],
+): PageMeta {
+  const path = `/colecoes/${c.slug}`;
+  const jsonLd: object[] = [{
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: c.titulo,
+    description: c.descricao,
+    url: `${SITE_URL}${path}`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: receitas.length,
+      itemListElement: receitas.map((r, i) => ({
+        '@type': 'ListItem', position: i + 1, name: r.title, url: `${SITE_URL}/receitas/${r.slug}`,
+      })),
+    },
+  }, {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: c.titulo, item: `${SITE_URL}${path}` },
+    ],
+  }];
+  return {
+    title: `${cortar(c.titulo, 40)} — Drinks | ${SITE_NAME}`,
+    description: cortar(c.descricao, 155),
+    path, image: receitas[0]?.imageUrl, type: 'website', jsonLd,
+  };
+}
+
+export const NOT_FOUND_META: PageMeta = {
+  title: `Página não encontrada | ${SITE_NAME}`,
+  description: 'Esta página não existe. Veja as receitas de drinks do MyFirstCocktail.',
+  path: '/', type: 'website', noindex: true,
+};
+
 // Paginas fixas. A home mantem o titulo generico do site.
 export const STATIC_META: Record<string, PageMeta> = {
   '/': { title: HOME_TITLE, description: HOME_DESC, path: '/', type: 'website' },
@@ -188,6 +232,7 @@ export function metaEntries(m: PageMeta): { kind: 'name' | 'property' | 'canonic
   const url = abs(m.path === '/' ? '/' : m.path);
   const image = abs(m.image || DEFAULT_IMAGE);
   return [
+    ...(m.noindex ? [{ kind: 'name' as const, key: 'robots', value: 'noindex' }] : []),
     { kind: 'name', key: 'description', value: m.description },
     { kind: 'canonical', key: 'canonical', value: url },
     { kind: 'property', key: 'og:title', value: m.title },
@@ -220,7 +265,7 @@ export function headHtml(m: PageMeta): string {
 /** Aplica as mesmas tags no documento aberto (navegacao dentro do SPA). */
 export function applyMeta(m: PageMeta): void {
   document.title = m.title;
-  document.head.querySelectorAll('script[type="application/ld+json"]').forEach(el => el.remove());
+  document.head.querySelectorAll('script[type="application/ld+json"], meta[name="robots"]').forEach(el => el.remove());
   for (const bloco of m.jsonLd || []) {
     const el = document.createElement('script');
     el.type = 'application/ld+json';

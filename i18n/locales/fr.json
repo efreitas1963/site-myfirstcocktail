@@ -69,19 +69,19 @@
     "form_name_placeholder": "Ex: Negroni",
     "form_author_placeholder": "Ex: Internet ou Nom du Barman",
     "form_prep_time": "Temps de préparation (min)",
-        "form_difficulty": "Difficulté",
-        "form_video_label": "Vidéo de préparation (facultatif)",
-        "form_video_placeholder": "Collez un lien YouTube, Instagram, TikTok ou Vimeo",
-        "form_video_help": "Laissez vide pour ne pas afficher de vidéo pour cette recette.",
-        "form_video_link_only": "Site non reconnu : la recette affichera seulement un bouton pour ouvrir la vidéo.",
-        "form_video_unavailable": "La vidéo ne peut pas encore être enregistrée : la colonne de la base manque (scripts/sql/receitas-video.sql).",
-        "video_title": "Vidéo de préparation",
-        "related_title": "Vous aimerez aussi",
-        "video_open": "Voir la vidéo",
-        "prep_time_value": "{{minutes}} min",
-        "difficulty_easy": "Facile",
-        "difficulty_medium": "Moyenne",
-        "difficulty_hard": "Difficile",
+    "form_difficulty": "Difficulté",
+    "form_video_label": "Vidéo de préparation (facultatif)",
+    "form_video_placeholder": "Collez un lien YouTube, Instagram, TikTok ou Vimeo",
+    "form_video_help": "Laissez vide pour ne pas afficher de vidéo pour cette recette.",
+    "form_video_link_only": "Site non reconnu : la recette affichera seulement un bouton pour ouvrir la vidéo.",
+    "form_video_unavailable": "La vidéo ne peut pas encore être enregistrée : la colonne de la base manque (scripts/sql/receitas-video.sql).",
+    "video_title": "Vidéo de préparation",
+    "related_title": "Vous aimerez aussi",
+    "video_open": "Voir la vidéo",
+    "prep_time_value": "{{minutes}} min",
+    "difficulty_easy": "Facile",
+    "difficulty_medium": "Moyenne",
+    "difficulty_hard": "Difficile",
     "form_garnish_placeholder": "Ex: Tranche d'orange",
     "form_description_placeholder": "Une courte histoire ou description de la saveur...",
     "form_ingredients_placeholder": "Ingrédient (ex: Gin)",
@@ -339,5 +339,29 @@
     "youtube_invite_text": "Sur notre chaîne YouTube, suivez la préparation des recettes étape par étape.",
     "youtube_invite_button": "Suivre sur YouTube",
     "watch_on_youtube": "Voir sur YouTube"
+  },
+  "collections": {
+    "featured": "Collection à la une",
+    "see_all": "Voir toute la collection",
+    "recipes_count_one": "{{count}} recette",
+    "recipes_count_other": "{{count}} recettes",
+    "other": "Autres collections",
+    "not_found_title": "Collection introuvable",
+    "not_found_text": "Cette collection n'existe pas ou n'est plus disponible. Et si vous regardiez toutes les recettes ?",
+    "not_found_button": "Voir toutes les recettes",
+    "items": {
+      "natal": {
+        "title": "Collection de Noël",
+        "description": "Des cocktails de fête à partager en famille et entre amis : margaritas de Noël, cocktails d'hiver et même un mocktail sans alcool."
+      },
+      "classicos": {
+        "title": "Classiques",
+        "description": "Les cocktails classiques que tout barman amateur doit savoir préparer."
+      },
+      "sem-alcool": {
+        "title": "Sans alcool",
+        "description": "Des boissons sans alcool (mocktails) pleines de saveur, pour tous les âges et pour ceux qui ne boivent pas."
+      }
+    }
   }
 }
