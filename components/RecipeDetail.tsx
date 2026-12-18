@@ -1,12 +1,15 @@
 
 import React, { useState } from 'react';
 // INCLUSÃO: Importando o ícone Share2 para o botão de compartilhar
-import { ArrowLeft, Clock, Timer, Gauge, GlassWater, CheckCircle2, Edit3, User, Trash2, Printer, Share2, ImageDown, Loader2 } from 'lucide-react';
+import { ArrowLeft, Clock, Timer, Gauge, GlassWater, CheckCircle2, Edit3, User, Trash2, Printer, Share2, ImageDown, Loader2, PlayCircle, ExternalLink, Sparkles } from 'lucide-react';
 import { DrinkRecipe } from '../types.ts';
 import { useTranslation } from 'react-i18next';
 import html2canvas from 'html2canvas';
 import { formatAuthorDisplay } from '../services/recipeProcessingService';
 import { CardModelPicker } from './CardModelPicker.tsx';
+import { YouTubeIcon } from './SocialLinks';
+import { parseVideoUrl } from '../utils/videoEmbed';
+import { RecipeCard } from './RecipeCard.tsx';
 
 const DIFFICULTY_KEYS: Record<string, string> = {
   'Fácil': 'difficulty_easy',
@@ -20,13 +23,18 @@ interface RecipeDetailProps {
   onEdit?: (recipe: DrinkRecipe) => void;
   onDelete?: (id: string) => void;
   isMaster?: boolean;
+  // "Você também pode gostar": receitas parecidas (utils/relatedRecipes.ts).
+  relatedRecipes?: DrinkRecipe[];
+  onOpenRecipe?: (recipe: DrinkRecipe) => void;
+  onToggleFavorite?: (id: string) => void;
 }
 
-export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEdit, onDelete, isMaster }) => {
+export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEdit, onDelete, isMaster, relatedRecipes, onOpenRecipe, onToggleFavorite }) => {
   const { t } = useTranslation();
   // O card agora tem três modelos; o botão abre o seletor em vez de baixar
   // direto, e a geração em si acontece dentro dele.
   const [showCardPicker, setShowCardPicker] = useState(false);
+  const video = parseVideoUrl(recipe?.videoUrl);
   if (!recipe) return null;
 
   const authorDisplay = formatAuthorDisplay(recipe.author) || 'MyFirstCocktail';
@@ -432,6 +440,57 @@ export const RecipeDetail: React.FC<RecipeDetailProps> = ({ recipe, onBack, onEd
           </div>
         </div>
       </div>
+
+      {video && (
+        <div className="p-8 border-t border-slate-100 bg-brand-50/30">
+          <h3 className="text-xl font-bold text-brand-900 mb-6 flex items-center gap-2">
+            <PlayCircle className="text-brand-500" />
+            {t('recipe.video_title')}
+          </h3>
+          {video.kind === 'iframe' && (
+            <div className={`mx-auto rounded-xl overflow-hidden border border-brand-100 shadow-sm bg-black ${video.vertical ? 'w-full max-w-sm aspect-[9/16]' : 'w-full max-w-3xl aspect-video'}`}>
+              <iframe
+                src={video.src}
+                title={`${t('recipe.video_title')} - ${recipe.title}`}
+                className="w-full h-full"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+          )}
+          {video.kind === 'iframe' && /(^|\.)(youtube\.com|youtu\.be)$/i.test(new URL(video.url).hostname) && (
+            <div className="mt-3 text-center">
+              <a href={video.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-800 hover:underline">
+                <YouTubeIcon size={16} /> {t('social.watch_on_youtube')}
+              </a>
+            </div>
+          )}
+          {video.kind === 'file' && (
+            <video src={video.src} controls preload="metadata" playsInline className="mx-auto w-full max-w-3xl max-h-[70vh] rounded-xl border border-brand-100 shadow-sm bg-black" />
+          )}
+          {video.kind === 'link' && (
+            <a href={video.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm">
+              <PlayCircle size={18} /> {t('recipe.video_open')} <ExternalLink size={14} />
+            </a>
+          )}
+        </div>
+      )}
+
+      {relatedRecipes && relatedRecipes.length > 0 && onOpenRecipe && (
+        <div className="p-8 border-t border-slate-100 bg-brand-50/30">
+          <h3 className="text-xl font-bold text-brand-900 mb-6 flex items-center gap-2">
+            <Sparkles className="text-brand-500" />
+            {t('recipe.related_title')}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {relatedRecipes.map(r => (
+              <RecipeCard key={r.id} recipe={r} onClick={onOpenRecipe} onToggleFavorite={onToggleFavorite ?? (() => {})} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {showCardPicker && (
         <CardModelPicker recipe={recipe} onClose={() => setShowCardPicker(false)} />

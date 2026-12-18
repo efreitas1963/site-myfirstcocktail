@@ -1,7 +1,9 @@
 // Vercel serverless function: decide se um endereco existe e devolve o status
 // HTTP certo. Entra em acao so quando NAO ha arquivo estatico para a URL
 // (as paginas pre-renderizadas, como /receitas/negroni, sao servidas antes, sem
-// passar por aqui). Rota em vercel.json (ultimo rewrite).
+// passar por aqui). Rota em vercel.json (ultimo rewrite). /colecoes/* nao
+// passa por aqui: as colecoes sao fixas no codigo e sempre tem arquivo
+// estatico; colecao inexistente cai no dist/404.html.
 //
 //  - Endereco valido (ex.: receita criada depois do ultimo deploy, /busca,
 //    /receitas/categoria/classico): 200 com o app (app-shell.html).
@@ -98,7 +100,7 @@ async function existe({ tabela, slug }: Detalhe): Promise<boolean> {
 
 // ---- paginas ----
 
-/** Pagina "nao encontrado". Tambem gravada como dist/404.html no build. */
+/** Pagina "nao encontrado" (independe do banco e do app). */
 export function paginaNaoEncontrada(): string {
   return `<!DOCTYPE html>
 <html lang="pt-BR">

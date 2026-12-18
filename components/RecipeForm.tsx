@@ -1,9 +1,10 @@
 
 import React, { useState, useRef } from 'react';
-import { X, Plus, Trash2, Save, Upload, Link as LinkIcon, Image as ImageIcon, User, Loader2 } from 'lucide-react';
+import { X, Plus, Trash2, Save, Upload, Link as LinkIcon, Image as ImageIcon, User, Loader2, Video, AlertCircle } from 'lucide-react';
 import { DrinkRecipe, Ingredient, IngredientItem } from '../types';
 import { CATEGORIES, METHODS } from '../constants';
-import { uploadRecipeImage } from '../services/supabaseService';
+import { uploadRecipeImage, receitasSuportamVideo } from '../services/supabaseService';
+import { parseVideoUrl } from '../utils/videoEmbed';
 import { useTranslation } from 'react-i18next';
 
 interface RecipeFormProps {
@@ -236,6 +237,21 @@ export const RecipeForm: React.FC<RecipeFormProps> = ({ initialData, onSave, onC
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-2 text-slate-600 text-sm font-medium mb-1"><Video size={16} className="text-brand-500" /> {t('recipe.form_video_label')}</label>
+              <input type="url" value={formData.videoUrl || ''} onChange={(e) => handleInputChange('videoUrl', e.target.value)} className="w-full bg-white border-brand-200 border rounded-lg px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none" placeholder={t('recipe.form_video_placeholder')} />
+              <p className="text-xs text-slate-400 mt-1">{t('recipe.form_video_help')}</p>
+              {(formData.videoUrl || '').trim() !== '' && parseVideoUrl(formData.videoUrl)?.kind === 'link' && (
+                <p className="text-xs text-amber-700 mt-1">{t('recipe.form_video_link_only')}</p>
+              )}
+              {!receitasSuportamVideo() && (
+                <div className="mt-2 flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-3 py-2 text-xs font-bold">
+                  <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
+                  <span>{t('recipe.form_video_unavailable')}</span>
+                </div>
+              )}
             </div>
           </form>
         </div>

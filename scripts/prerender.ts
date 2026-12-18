@@ -9,13 +9,14 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSlugMap } from '../utils/slug.ts';
+import { relatedRecipes } from '../utils/relatedRecipes.ts';
 import { collectEntries, buildSitemapFiles } from '../utils/sitemap.ts';
-import { headHtml, recipeMeta, preMadeMeta, ingredientMeta, STATIC_META, PageMeta } from '../utils/seoMeta.ts';
+import { headHtml, recipeMeta, preMadeMeta, ingredientMeta, collectionMeta, NOT_FOUND_META, STATIC_META, PageMeta } from '../utils/seoMeta.ts';
+import { COLECOES, receitasDaColecao } from '../data/colecoes.ts';
 import {
-  renderRecipe, renderPreMade, renderIngredient, renderList, renderGlasses,
+  renderRecipe, renderPreMade, renderIngredient, renderList, renderGlasses, renderNotFound,
   PreRecipe, PrePreMade, PreIngredient,
 } from '../utils/prerenderHtml.ts';
-import { paginaNaoEncontrada } from '../api/pagina.ts';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://vztlsfppfesdqhjzdfpj.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_EzW-ynXhs_1XWBTiL0osCw_n2Zs4nm_';
@@ -46,18 +47,31 @@ function gravar(rota: string, template: string, conteudo: string, meta: PageMeta
   if (comMeta === template) throw new Error('template sem <title>');
   const html = comMeta.replace('<div id="root"></div>', `<div id="root">${conteudo}</div>`);
   if (html === comMeta) throw new Error('template sem <div id="root"></div>');
-  const arquivo = join(DIST, rota === '/' ? '' : rota, 'index.html');
+  // '/404' vira dist/404.html: a Vercel serve esse arquivo, com status 404,
+  // para endereco sem arquivo e fora do rewrite do SPA.
+  const arquivo = rota === '/404' ? join(DIST, '404.html') : join(DIST, rota === '/' ? '' : rota, 'index.html');
   mkdirSync(dirname(arquivo), { recursive: true });
   writeFileSync(arquivo, html);
 }
 
+// Paginas que existem mesmo sem o banco: cada colecao (so com titulo e
+// descricao; com o banco, a lista de receitas entra logo abaixo) e o 404.html.
+// Na Vercel, /colecoes/<slug> sem arquivo aqui responde 404 (ver vercel.json),
+// entao as colecoes nao podem depender do Supabase responder.
+function paginasSemBanco(template: string) {
+  for (const c of COLECOES) {
+    gravar(`/colecoes/${c.slug}`, template, renderList(c.titulo, '/receitas', [], c.descricao), collectionMeta(c));
+  }
+  gravar('/404', template, renderNotFound(), NOT_FOUND_META);
+}
+
 async function main() {
   const template = readFileSync(join(DIST, 'index.html'), 'utf8');
-  // Antes de tudo (nao depende do banco): o app puro, que api/pagina.ts serve
-  // para enderecos validos sem pagina estatica, e a pagina 404 que a Vercel
-  // usa para arquivos inexistentes (ex.: /algo.php).
+  // O app puro (sem conteudo pre-renderizado): api/pagina.ts o serve para
+  // enderecos validos que ainda nao tem pagina estatica.
   writeFileSync(join(DIST, 'app-shell.html'), template);
-  writeFileSync(join(DIST, '404.html'), paginaNaoEncontrada());
+  paginasSemBanco(template);
+  titulosUsados.clear();
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
   const [r, l, s, i] = await Promise.all([
@@ -101,7 +115,9 @@ async function main() {
   itensReceita.sort((a, b) => a.title.localeCompare(b.title));
   for (const x of recipes) {
     const slug = rs.byId.get(x.id)!;
-    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug } as PreRecipe), recipeMeta(x, slug));
+    const related = relatedRecipes(x, recipes)
+      .map(o => ({ slug: rs.byId.get(o.id)!, title: o.title, imageUrl: o.imageUrl }));
+    pagina(`/receitas/${slug}`, renderRecipe({ ...x, slug, related } as PreRecipe), recipeMeta(x, slug));
   }
   for (const x of liqueurs) {
     const slug = ls.byId.get(String(x.id))!;
@@ -130,6 +146,14 @@ async function main() {
     ingredients.map(x => ({ slug: is.byId.get(x.id)!, title: x.name, imageUrl: x.imageUrl }))
       .sort((a, b) => a.title.localeCompare(b.title))), STATIC_META['/ingredientes']);
   pagina('/copos', renderGlasses(), STATIC_META['/copos']);
+
+  for (const c of COLECOES) {
+    const itens = receitasDaColecao(c, recipes, x => rs.byId.get(x.id))
+      .map(x => ({ slug: rs.byId.get(x.id)!, title: x.title, imageUrl: x.imageUrl }));
+    const faltando = (c.receitas || []).filter(s => !rs.bySlug.has(s));
+    if (faltando.length) console.warn(`[prerender] AVISO: colecao "${c.slug}" cita receitas que nao existem: ${faltando.join(', ')}`);
+    pagina(`/colecoes/${c.slug}`, renderList(c.titulo, '/receitas', itens, c.descricao), collectionMeta(c, itens));
+  }
 
   // Na Vercel o sitemap vem de api/sitemap.ts (sempre atual); um arquivo estatico
   // em dist/ passaria na frente da rota. Fora dela (teste local), grava o arquivo.
