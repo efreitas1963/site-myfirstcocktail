@@ -279,11 +279,60 @@ export async function saveRecipesBulk(recipes: DrinkRecipe[]) {
   return recipes
 }
 
-export async function saveIngredient(ingredient: IngredientItem) {
-  return ingredient
+// Grava um ingrediente novo ou a edicao de um existente.
+//
+// O formulario gera um id provisorio (UUID), mas os ingredientes do banco usam
+// ids numericos. Por isso um ingrediente novo recebe aqui o proximo numero.
+export async function saveIngredient(ingredient: IngredientItem): Promise<IngredientItem> {
+  const nome = ingredient.name.trim()
+
+  const { data: existentes, error: readErr } = await supabase
+    .from('ingredients')
+    .select('id, name')
+  if (readErr) throw new Error(`Falha ao ler ingredientes: ${readErr.message}`)
+
+  const linhas = existentes || []
+  const campos = {
+    name: nome,
+    category: ingredient.category || 'Outros',
+    description: ingredient.description || '',
+    imageurl: ingredient.imageUrl || '',
+  }
+
+  if (linhas.some((l: any) => String(l.id) === String(ingredient.id))) {
+    const { data, error } = await supabase
+      .from('ingredients')
+      .update(campos)
+      .eq('id', ingredient.id)
+      .select('id')
+    if (error) throw new Error(error.message)
+    // Sem permissao, o banco nao devolve erro: apenas nao altera nenhuma linha.
+    if (!data?.length) throw new Error('Sem permissão para alterar. Entre de novo com a conta de administrador.')
+    return ingredient
+  }
+
+  if (linhas.some((l: any) => (l.name || '').trim().toLowerCase() === nome.toLowerCase())) {
+    throw new Error(`Já existe um ingrediente chamado "${nome}"`)
+  }
+
+  const numeros = linhas.map((l: any) => Number(l.id))
+  const id = numeros.every(Number.isInteger)
+    ? String(numeros.reduce((maior, n) => Math.max(maior, n), 0) + 1)
+    : ingredient.id
+
+  const { error } = await supabase.from('ingredients').insert([{ id, ...campos }])
+  if (error) throw new Error(error.message)
+  return { ...ingredient, id }
 }
 
 export async function deleteIngredient(id: string) {
+  const { data, error } = await supabase
+    .from('ingredients')
+    .delete()
+    .eq('id', id)
+    .select('id')
+  if (error) throw new Error(error.message)
+  if (!data?.length) throw new Error('Sem permissão para excluir. Entre de novo com a conta de administrador.')
   return true
 }
 
