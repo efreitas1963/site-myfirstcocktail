@@ -67,6 +67,9 @@ function paginasSemBanco(template: string) {
 
 async function main() {
   const template = readFileSync(join(DIST, 'index.html'), 'utf8');
+  // O app puro (sem conteudo pre-renderizado): api/pagina.ts o serve para
+  // enderecos validos que ainda nao tem pagina estatica.
+  writeFileSync(join(DIST, 'app-shell.html'), template);
   paginasSemBanco(template);
   titulosUsados.clear();
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
