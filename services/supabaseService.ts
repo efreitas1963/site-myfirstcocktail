@@ -50,6 +50,27 @@ export async function uploadImagemOtimizada(
   return data.publicUrl
 }
 
+// Envia o video de preparo de uma receita (mp4/webm/mov) para o bucket
+// `images`, pasta uploads/videos, sem conversao. Devolve a URL publica, que a
+// pagina da receita mostra num player simples, sem moldura de rede social.
+export const VIDEO_MAX_MB = 50
+export async function uploadRecipeVideo(arquivo: File): Promise<string> {
+  if (arquivo.size > VIDEO_MAX_MB * 1024 * 1024) {
+    throw new Error(`O vídeo tem ${(arquivo.size / 1024 / 1024).toFixed(0)} MB; o limite é ${VIDEO_MAX_MB} MB.`)
+  }
+  const ext = (arquivo.name.match(/\.(mp4|webm|mov|m4v)$/i)?.[1] || 'mp4').toLowerCase()
+  const base = arquivo.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'video'
+  const path = `uploads/videos/${base}-${Date.now()}.${ext}`
+  const contentType = arquivo.type || (ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'video/mp4')
+
+  const { error } = await supabase.storage.from('images').upload(path, arquivo, { contentType, upsert: false })
+  if (error) throw error
+
+  const { data } = supabase.storage.from('images').getPublicUrl(path)
+  return data.publicUrl
+}
+
 // Mantido pelo nome porque as telas de receita e a importacao de sites ja o
 // chamam; hoje e so um atalho para o caminho unico acima.
 export async function uploadRecipeImage(origem: Blob | File, filename: string): Promise<string> {
