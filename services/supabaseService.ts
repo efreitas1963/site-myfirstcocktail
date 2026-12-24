@@ -1,4 +1,4 @@
-import { DrinkRecipe, IngredientItem, CategoryItem, GlassType, Sponsor } from '../types.ts'
+import { DrinkRecipe, IngredientItem, CategoryItem, GlassType, Sponsor, BasePreparation } from '../types.ts'
 import { createClient } from '@supabase/supabase-js'
 import { otimizarImagem } from './imageOptimizer'
 
@@ -275,41 +275,175 @@ export async function deleteRecipe(id: string) {
   }
 }
 
-export async function saveRecipesBulk(recipes: DrinkRecipe[]) {
-  return recipes
+export async function saveRecipesBulk(recipes: DrinkRecipe[]): Promise<ResultadoImportacao> {
+  return importarNovos('recipes', recipes, saveRecipe)
 }
 
-export async function saveIngredient(ingredient: IngredientItem) {
-  return ingredient
+// ---------------------------------------------------------------------------
+// Gravacao dos cadastros (ingredientes, categorias, copos, licores e xaropes)
+// ---------------------------------------------------------------------------
+
+// Inclui um item novo ou altera um existente e devolve o id gravado.
+//
+// Os formularios geram um id provisorio (UUID ou vazio), mas essas tabelas usam
+// ids numericos. Por isso um item novo recebe aqui o proximo numero.
+async function gravarItem(
+  tabela: string,
+  colunaNome: 'name' | 'title',
+  id: string,
+  campos: Record<string, unknown>,
+): Promise<string> {
+  const { data: existentes, error: readErr } = await supabase
+    .from(tabela)
+    .select(`id, ${colunaNome}`)
+  if (readErr) throw new Error(`Falha ao ler o cadastro: ${readErr.message}`)
+
+  const linhas = (existentes || []) as any[]
+
+  if (linhas.some(l => String(l.id) === String(id))) {
+    const { data, error } = await supabase
+      .from(tabela)
+      .update(campos)
+      .eq('id', id)
+      .select('id')
+    if (error) throw new Error(error.message)
+    // Sem permissao, o banco nao devolve erro: apenas nao altera nenhuma linha.
+    if (!data?.length) throw new Error('Sem permissão para alterar. Entre de novo com a conta de administrador.')
+    return String(id)
+  }
+
+  const nome = String(campos[colunaNome])
+  if (linhas.some(l => mesmoNome(l[colunaNome], nome))) {
+    throw new Error(`Já existe um item chamado "${nome}"`)
+  }
+
+  const novoId = String(linhas.reduce((maior, l) => Math.max(maior, Number(l.id)), 0) + 1)
+  const { error } = await supabase.from(tabela).insert([{ id: novoId, ...campos }])
+  if (error) throw new Error(error.message)
+  return novoId
 }
 
-export async function deleteIngredient(id: string) {
+async function excluirItem(tabela: string, id: string) {
+  const { data, error } = await supabase
+    .from(tabela)
+    .delete()
+    .eq('id', id)
+    .select('id')
+  if (error) throw new Error(error.message)
+  if (!data?.length) throw new Error('Sem permissão para excluir. Entre de novo com a conta de administrador.')
   return true
 }
 
-export async function saveIngredientsBulk(ingredients: IngredientItem[]) {
-  return ingredients
+const mesmoNome = (a: string | null, b: string | null) =>
+  (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
+
+export async function saveIngredient(ingredient: IngredientItem): Promise<IngredientItem> {
+  const id = await gravarItem('ingredients', 'name', ingredient.id, {
+    name: ingredient.name.trim(),
+    category: ingredient.category || 'Outros',
+    description: ingredient.description || '',
+    imageurl: ingredient.imageUrl || '',
+  })
+  return { ...ingredient, id }
+}
+
+export async function deleteIngredient(id: string) {
+  return excluirItem('ingredients', id)
 }
 
 export async function getIngredientCategories() {
   return getCategories()
 }
 
+// A tela manda a lista inteira; grava so as categorias novas ou renomeadas.
 export async function saveIngredientCategories(categories: CategoryItem[]) {
-  return categories
+  const { data, error } = await supabase.from('categories').select('id, name')
+  if (error) throw new Error(`Falha ao ler categorias: ${error.message}`)
+
+  const atuais = new Map((data || []).map((c: any) => [String(c.id), c.name]))
+  for (const c of categories) {
+    if (atuais.get(String(c.id)) !== c.name) {
+      await gravarItem('categories', 'name', c.id, { name: c.name })
+    }
+  }
 }
 
-export async function deleteIngredientCategory(id: number) {
-  return true
+export async function deleteIngredientCategory(id: string) {
+  return excluirItem('categories', id)
 }
 
-export async function saveGlass(glass: GlassType) {
-  return glass
+export async function saveGlass(glass: GlassType): Promise<GlassType> {
+  const id = await gravarItem('glasses', 'name', glass.id, {
+    name: glass.name.trim(),
+    technicalname: glass.technicalName || '',
+    capacityoz: glass.capacityOz || '',
+    capacityml: glass.capacityMl || '',
+    imageurl: glass.imageUrl || '',
+  })
+  return { ...glass, id }
 }
 
 export async function deleteGlass(id: string) {
-  return true
+  return excluirItem('glasses', id)
 }
+
+// Imagens mostradas quando o licor ou xarope nao tem foto. Nao vao para o banco.
+const LICOR_SEM_FOTO = '/img/licor-padrao.svg'
+const XAROPE_SEM_FOTO = '/img/xarope-padrao.svg'
+
+async function gravarPreparo(tabela: 'liqueurs' | 'syrups', item: BasePreparation): Promise<BasePreparation> {
+  const semFoto = !item.imageUrl || item.imageUrl === LICOR_SEM_FOTO || item.imageUrl === XAROPE_SEM_FOTO
+  const id = await gravarItem(tabela, 'title', item.id, {
+    title: item.title.trim(),
+    description: item.description || '',
+    ingredients: item.ingredients || [],
+    instructions: item.instructions || [],
+    yield_ml: item.yield_ml || '',
+    storage: item.storage || '',
+    validity: item.validity || '',
+    imageurl: semFoto ? '' : item.imageUrl,
+  })
+  return { ...item, id }
+}
+
+export interface ResultadoImportacao {
+  incluidos: number
+  ignorados: number
+}
+
+// Importa so o que ainda nao existe. Itens com nome repetido sao ignorados:
+// o arquivo nao traz todos os campos, e sobrescrever apagaria dados do site.
+async function importarNovos<T extends { id: string; title: string }>(
+  tabela: 'recipes' | 'liqueurs' | 'syrups',
+  itens: T[],
+  salvar: (item: T) => Promise<unknown>,
+): Promise<ResultadoImportacao> {
+  const { data, error } = await supabase.from(tabela).select('id, title')
+  if (error) throw new Error(`Falha ao ler o cadastro: ${error.message}`)
+
+  const existentes = (data || []) as { id: string | number; title: string }[]
+  let incluidos = 0
+  // Um de cada vez: cada inclusao depende do ultimo numero gravado.
+  for (const item of itens) {
+    const repetido = existentes.some(e =>
+      mesmoNome(e.title, item.title) || (tabela === 'recipes' && String(e.id) === String(item.id)))
+    if (repetido) continue
+    try {
+      await salvar(item)
+    } catch (e) {
+      throw new Error(`"${item.title}": ${e instanceof Error ? e.message : 'Desconhecido'} (${incluidos} já incluídos)`)
+    }
+    existentes.push({ id: item.id, title: item.title })
+    incluidos++
+  }
+  return { incluidos, ignorados: itens.length - incluidos }
+}
+
+export const importLiqueurs = (itens: BasePreparation[]) =>
+  importarNovos('liqueurs', itens, i => saveLiquor({ ...i, id: '' }))
+
+export const importSyrups = (itens: BasePreparation[]) =>
+  importarNovos('syrups', itens, i => saveSyrup({ ...i, id: '' }))
 
 export async function getLiqueurs() {
   try {
@@ -328,7 +462,7 @@ export async function getLiqueurs() {
       yield_ml: item.yield_ml || '',
       storage: item.storage || '',
       validity: item.validity || '',
-      imageUrl: mapImageUrl(item.imageurl) || '/img/licor-padrao.svg',
+      imageUrl: mapImageUrl(item.imageurl) || LICOR_SEM_FOTO,
       createdAt: Date.now()
     }))
   } catch (error) {
@@ -337,12 +471,12 @@ export async function getLiqueurs() {
   }
 }
 
-export async function saveLiquor(liqueur: any) {
-  return liqueur
+export async function saveLiquor(liqueur: BasePreparation) {
+  return gravarPreparo('liqueurs', liqueur)
 }
 
 export async function deleteLiquor(id: string) {
-  return true
+  return excluirItem('liqueurs', id)
 }
 
 export async function getSyrups() {
@@ -362,7 +496,7 @@ export async function getSyrups() {
       yield_ml: item.yield_ml || '',
       storage: item.storage || '',
       validity: item.validity || '',
-      imageUrl: mapImageUrl(item.imageurl) || '/img/xarope-padrao.svg',
+      imageUrl: mapImageUrl(item.imageurl) || XAROPE_SEM_FOTO,
       createdAt: Date.now()
     }))
   } catch (error) {
@@ -371,12 +505,12 @@ export async function getSyrups() {
   }
 }
 
-export async function saveSyrup(syrup: any) {
-  return syrup
+export async function saveSyrup(syrup: BasePreparation) {
+  return gravarPreparo('syrups', syrup)
 }
 
 export async function deleteSyrup(id: string) {
-  return true
+  return excluirItem('syrups', id)
 }
 
 // ---------------------------------------------------------------------------

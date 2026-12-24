@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 interface GlassGuideProps {
   glasses: GlassType[];
   onBack: () => void;
-  onSave: (glass: GlassType) => Promise<void>;
+  onSave: (glass: GlassType) => Promise<boolean>;
   onDelete: (id: string) => Promise<void>;
   isMaster?: boolean;
 }
@@ -19,6 +19,7 @@ export const GlassGuide: React.FC<GlassGuideProps> = ({ glasses, onBack, onSave,
   const [editingGlass, setEditingGlass] = useState<Partial<GlassType> | null>(null);
   const [imageInputMode, setImageInputMode] = useState<'url' | 'upload'>('upload');
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleOpenForm = (glass?: GlassType) => {
@@ -55,13 +56,15 @@ export const GlassGuide: React.FC<GlassGuideProps> = ({ glasses, onBack, onSave,
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingGlass && !isUploading) {
+    if (editingGlass && !isUploading && !isSaving) {
       const glassToSave = {
         ...editingGlass,
         id: editingGlass.id || crypto.randomUUID()
       } as GlassType;
-      await onSave(glassToSave);
-      handleCloseForm();
+      setIsSaving(true);
+      const salvou = await onSave(glassToSave);
+      setIsSaving(false);
+      if (salvou) handleCloseForm();
     }
   };
 
@@ -168,7 +171,7 @@ export const GlassGuide: React.FC<GlassGuideProps> = ({ glasses, onBack, onSave,
                 {imageInputMode === 'url' ? (
                   <div className="relative">
                     <ImageIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input type="url" value={editingGlass.imageUrl} onChange={e => setEditingGlass({...editingGlass, imageUrl: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500 text-sm" placeholder="https://..." />
+                    <input type="text" value={editingGlass.imageUrl} onChange={e => setEditingGlass({...editingGlass, imageUrl: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500 text-sm" placeholder="https://..." />
                   </div>
                 ) : (
                   <div 
@@ -199,7 +202,7 @@ export const GlassGuide: React.FC<GlassGuideProps> = ({ glasses, onBack, onSave,
 
               <div className="pt-6 flex gap-3">
                 <button type="button" onClick={handleCloseForm} className="flex-1 px-6 py-3 font-bold text-slate-500 hover:bg-slate-50 rounded-xl transition-all">{t('common.cancel')}</button>
-                <button type="submit" disabled={isUploading} className="flex-1 bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                <button type="submit" disabled={isUploading || isSaving} className="flex-1 bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
                   {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} {t('common.save')}
                 </button>
               </div>

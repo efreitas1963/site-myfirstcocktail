@@ -9,10 +9,10 @@ import { useTranslation } from 'react-i18next';
 interface IngredientManagerProps {
   ingredients: IngredientItem[];
   categories: CategoryItem[];
-  onSave: (ingredients: IngredientItem[], singleItem?: IngredientItem) => void;
+  onSave: (ingredients: IngredientItem[], singleItem: IngredientItem) => Promise<boolean>;
   onDelete: (id: string) => void;
-  onUpdateCategories: (categories: CategoryItem[]) => void;
-  onDeleteCategory: (id: string) => void;
+  onUpdateCategories: (categories: CategoryItem[]) => Promise<boolean>;
+  onDeleteCategory: (id: string) => Promise<boolean>;
   onBack: () => void;
   initialEditingId?: string | null;
 }
@@ -37,6 +37,7 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
   const [newIngredientDescription, setNewIngredientDescription] = useState('');
   const [newIngredientImageUrl, setNewIngredientImageUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [search, setSearch] = useState('');
   
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -180,9 +181,9 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
     );
   }
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newIngredientName.trim() || isUploading) return;
+    if (!newIngredientName.trim() || isUploading || isSaving) return;
     const safeId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `ing-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const newItem: IngredientItem = {
       id: safeId,
@@ -191,7 +192,10 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
       description: newIngredientDescription.trim(),
       imageUrl: newIngredientImageUrl
     };
-    onSave([...ingredients, newItem], newItem);
+    setIsSaving(true);
+    const salvou = await onSave([...ingredients, newItem], newItem);
+    setIsSaving(false);
+    if (!salvou) return;
     setNewIngredientName('');
     setNewIngredientCategory('');
     setNewIngredientDescription('');
@@ -207,8 +211,8 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
     setEditImageUrl(item.imageUrl || '');
   };
 
-  const saveEditing = () => {
-    if (!editName.trim() || !editingId || isUploading) return;
+  const saveEditing = async () => {
+    if (!editName.trim() || !editingId || isUploading || isSaving) return;
     const updatedItem: IngredientItem = { 
       id: editingId, 
       name: editName.trim(), 
@@ -219,8 +223,10 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
     const updatedIngredients = ingredients.map(ing => 
       ing.id === editingId ? updatedItem : ing
     );
-    onSave(updatedIngredients, updatedItem);
-    setEditingId(null);
+    setIsSaving(true);
+    const salvou = await onSave(updatedIngredients, updatedItem);
+    setIsSaving(false);
+    if (salvou) setEditingId(null);
   };
 
   const filteredAndSortedIngredients = ingredients
@@ -289,7 +295,7 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
               <datalist id="cat-options">{categories.map(c => <option key={c.id} value={c.name} />)}</datalist>
               <textarea value={newIngredientDescription} onChange={(e) => setNewIngredientDescription(e.target.value)} placeholder={t('ingredients.form_description')} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 resize-none text-sm" rows={3} />
               
-              <button type="submit" disabled={!newIngredientName.trim() || isUploading} className="w-full bg-brand-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-brand-700 disabled:opacity-50 transition-all active:scale-95">{t('ingredients.save_btn')}</button>
+              <button type="submit" disabled={!newIngredientName.trim() || isUploading || isSaving} className="w-full bg-brand-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-brand-700 disabled:opacity-50 transition-all active:scale-95">{t('ingredients.save_btn')}</button>
             </form>
           </div>
         </div>
@@ -338,7 +344,7 @@ export const IngredientManager: React.FC<IngredientManagerProps> = ({
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex justify-end gap-2">
-                            <button onClick={saveEditing} disabled={isUploading} className="text-green-600 p-2 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"><Save size={18} /></button>
+                            <button onClick={saveEditing} disabled={isUploading || isSaving} className="text-green-600 p-2 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"><Save size={18} /></button>
                             <button onClick={() => setEditingId(null)} className="text-slate-400 p-2 hover:bg-red-50 rounded-lg transition-colors"><X size={18} /></button>
                           </div>
                         </td>

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Search, ArrowLeft, Cherry, GlassWater, Leaf, Wine, Plus, CheckSquare, Square, Check, X } from 'lucide-react';
 import { IngredientItem } from '../types';
+import { searchIngredients } from '../utils/ingredientSearch';
 import { useTranslation } from 'react-i18next';
 
 interface IngredientExplorerProps {
@@ -34,10 +35,7 @@ export const IngredientExplorer: React.FC<IngredientExplorerProps> = ({
     );
   };
 
-  const filteredIngredients = ingredients.filter(i => 
-    i.name.toLowerCase().includes(search.toLowerCase()) || 
-    (i.description || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredIngredients = searchIngredients(ingredients, search);
 
   const getCategoryColor = (category: string) => {
     const cat = category.toLowerCase();
