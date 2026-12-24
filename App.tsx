@@ -643,6 +643,32 @@ export default function App() {
     pushView('PREMADE_FORM');
   };
 
+  // Devolve false quando nao gravou, para o formulario manter o que foi digitado.
+  const handleSaveIngredient = async (list: IngredientItem[], item?: IngredientItem): Promise<boolean> => {
+    try {
+      if (item) await saveIngredient(item);
+      else await saveIngredientsBulk(list);
+    } catch (error) {
+      console.error('[App] Error saving ingredient:', error);
+      alert('❌ Erro ao salvar ingrediente: ' + (error instanceof Error ? error.message : 'Desconhecido'));
+      return false;
+    }
+    await loadData();
+    popView();
+    return true;
+  };
+
+  const handleDeleteIngredient = async (id: string) => {
+    if (!window.confirm("Deseja realmente excluir este ingrediente?")) return;
+    try {
+      await deleteIngredient(id);
+      await loadData();
+    } catch (error) {
+      console.error('[App] Error deleting ingredient:', error);
+      alert('❌ Erro ao excluir ingrediente: ' + (error instanceof Error ? error.message : 'Desconhecido'));
+    }
+  };
+
   const handleSaveRecipe = async (recipe: DrinkRecipe) => {
     try {
       // If editing existing recipe, preserve the original UUID
@@ -1221,7 +1247,7 @@ export default function App() {
               {viewState === 'GLASS_GUIDE' && <GlassGuide glasses={glasses} onBack={popView} onSave={async (g) => { await saveGlass(g); loadData(); }} onDelete={async (id) => { await deleteGlass(id); loadData(); }} isMaster={isMaster} />}
               {viewState === 'FORM' && <RecipeForm initialData={selectedRecipe || undefined} onSave={handleSaveRecipe} onCancel={popView} availableIngredients={ingredients} />}
               {viewState === 'PREMADE_FORM' && <PreMadeForm initialData={selectedPreMade || undefined} type={preMadeType} onSave={handleSavePreMade} onCancel={popView} />}
-              {viewState === 'INGREDIENTS' && <IngredientManager ingredients={ingredients} categories={categories} onSave={async (list, item) => { if(item) await saveIngredient(item); else await saveIngredientsBulk(list); await loadData(); popView(); }} onDelete={async (id) => { await deleteIngredient(id); loadData(); }} onUpdateCategories={async (cats) => { await saveIngredientCategories(cats); loadData(); }} onDeleteCategory={async (id) => { await deleteIngredientCategory(id); loadData(); }} onBack={popView} initialEditingId={editingIngredientId} />}
+              {viewState === 'INGREDIENTS' && <IngredientManager ingredients={ingredients} categories={categories} onSave={handleSaveIngredient} onDelete={handleDeleteIngredient} onUpdateCategories={async (cats) => { await saveIngredientCategories(cats); loadData(); }} onDeleteCategory={async (id) => { await deleteIngredientCategory(id); loadData(); }} onBack={popView} initialEditingId={editingIngredientId} />}
 
               {importModalType && (
                 <RecipeImportModal
