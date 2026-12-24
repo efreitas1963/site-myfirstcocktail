@@ -375,5 +375,22 @@
         "description": "Flavorful alcohol-free drinks (mocktails) for all ages and for those who don't drink."
       }
     }
+  },
+  "newsletter": {
+    "title": "1 new drink every week",
+    "promise": "Get a new recipe in your inbox every week. No spam, unsubscribe anytime.",
+    "email_label": "Your email",
+    "placeholder": "you@email.com",
+    "button": "Subscribe",
+    "success": "Done! You're on the list.",
+    "already": "This email is already on the list. Thanks!",
+    "invalid": "That email doesn't look right. Please check it and try again.",
+    "error": "We couldn't subscribe you right now. Please try again in a moment.",
+    "cancel_title": "Unsubscribe from the newsletter",
+    "cancel_text": "Confirm your email below to stop receiving the drink of the week.",
+    "cancel_button": "Unsubscribe",
+    "cancel_done_title": "You're unsubscribed",
+    "cancel_done_text": "You won't receive our emails anymore. If you change your mind, just subscribe again on the site.",
+    "back_home": "Back to recipes"
   }
 }

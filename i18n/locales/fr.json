@@ -375,5 +375,22 @@
         "description": "Des boissons sans alcool (mocktails) pleines de saveur, pour tous les âges et pour ceux qui ne boivent pas."
       }
     }
+  },
+  "newsletter": {
+    "title": "1 nouveau cocktail par semaine",
+    "promise": "Recevez une nouvelle recette chaque semaine par e-mail. Pas de spam, désinscription à tout moment.",
+    "email_label": "Votre e-mail",
+    "placeholder": "vous@email.com",
+    "button": "S'abonner",
+    "success": "C'est fait ! Vous êtes sur la liste.",
+    "already": "Cet e-mail est déjà sur la liste. Merci !",
+    "invalid": "Cet e-mail ne semble pas correct. Vérifiez-le et réessayez.",
+    "error": "Impossible de vous abonner pour le moment. Réessayez dans un instant.",
+    "cancel_title": "Se désabonner de la newsletter",
+    "cancel_text": "Confirmez votre e-mail ci-dessous pour ne plus recevoir le cocktail de la semaine.",
+    "cancel_button": "Se désabonner",
+    "cancel_done_title": "Désabonnement confirmé",
+    "cancel_done_text": "Vous ne recevrez plus nos e-mails. Si vous changez d'avis, réabonnez-vous sur le site.",
+    "back_home": "Retour aux recettes"
   }
 }

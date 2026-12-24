@@ -375,5 +375,22 @@
         "description": "Tragos sin alcohol (mocktails) llenos de sabor, para todas las edades y para quien no bebe."
       }
     }
+  },
+  "newsletter": {
+    "title": "1 trago nuevo cada semana",
+    "promise": "Recibe una receta nueva cada semana en tu correo. Sin spam, y te das de baja cuando quieras.",
+    "email_label": "Tu correo",
+    "placeholder": "tu@correo.com",
+    "button": "Suscribirme",
+    "success": "¡Listo! Ya estás en la lista.",
+    "already": "Este correo ya está en la lista. ¡Gracias!",
+    "invalid": "Ese correo no parece correcto. Revísalo e inténtalo de nuevo.",
+    "error": "No pudimos suscribirte ahora. Inténtalo de nuevo en un momento.",
+    "cancel_title": "Cancelar el boletín",
+    "cancel_text": "Confirma tu correo abajo para dejar de recibir el trago de la semana.",
+    "cancel_button": "Cancelar suscripción",
+    "cancel_done_title": "Suscripción cancelada",
+    "cancel_done_text": "Ya no recibirás nuestros correos. Si cambias de idea, suscríbete de nuevo en el sitio.",
+    "back_home": "Volver a las recetas"
   }
 }
