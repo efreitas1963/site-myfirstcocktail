@@ -9,10 +9,10 @@ import { useTranslation } from 'react-i18next';
 interface IngredientManagerProps {
   ingredients: IngredientItem[];
   categories: CategoryItem[];
-  onSave: (ingredients: IngredientItem[], singleItem?: IngredientItem) => Promise<boolean>;
+  onSave: (ingredients: IngredientItem[], singleItem: IngredientItem) => Promise<boolean>;
   onDelete: (id: string) => void;
-  onUpdateCategories: (categories: CategoryItem[]) => void;
-  onDeleteCategory: (id: string) => void;
+  onUpdateCategories: (categories: CategoryItem[]) => Promise<boolean>;
+  onDeleteCategory: (id: string) => Promise<boolean>;
   onBack: () => void;
   initialEditingId?: string | null;
 }

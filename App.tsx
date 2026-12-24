@@ -10,12 +10,12 @@ import { DrinkRecipe, DrinkCategory, ViewState, IngredientItem, CategoryItem, Gl
 import { CATEGORIES, INITIAL_RECIPES, INITIAL_INGREDIENTS } from './constants.ts';
 import {
   getRecipes, saveRecipe, deleteRecipe, saveRecipesBulk,
-  getIngredients, saveIngredientsBulk, saveIngredient, deleteIngredient,
+  getIngredients, saveIngredient, deleteIngredient,
   initStorage,
   getIngredientCategories, saveIngredientCategories, deleteIngredientCategory,
   getGlasses, saveGlass, deleteGlass,
-  getLiqueurs, saveLiquor, deleteLiquor,
-  getSyrups, saveSyrup, deleteSyrup,
+  getLiqueurs, saveLiquor, deleteLiquor, importLiqueurs,
+  getSyrups, saveSyrup, deleteSyrup, importSyrups,
   getSponsors, saveSponsors
 } from './services/supabaseService.ts';
 import { RecipeCard } from './components/RecipeCard.tsx';
@@ -468,15 +468,10 @@ export default function App() {
     if (!importModalType) return;
     setIsLoading(true);
     try {
-      if (importModalType === 'recipes') {
-        await saveRecipesBulk(data);
-      } else if (importModalType === 'liqueurs') {
-        await Promise.all(data.map(l => saveLiquor(l)));
-      } else if (importModalType === 'syrups') {
-        await Promise.all(data.map(s => saveSyrup(s)));
-      }
+      const importar = { recipes: saveRecipesBulk, liqueurs: importLiqueurs, syrups: importSyrups }[importModalType];
+      const { incluidos, ignorados } = await importar(data);
       await loadData();
-      alert("Importação concluída com sucesso!");
+      alert(`Importação concluída: ${incluidos} incluído(s), ${ignorados} ignorado(s) por já existirem no site.`);
     } catch (e) {
       alert("Erro na importação: " + (e instanceof Error ? e.message : "Desconhecido"));
     } finally {
@@ -603,22 +598,15 @@ export default function App() {
   };
 
   const handleSavePreMade = async (item: BasePreparation) => {
-    setIsLoading(true);
     try {
-      const saveFn = preMadeType === 'liquor' ? saveLiquor : saveSyrup;
-      const result = await saveFn(item);
-      if (result.success || !result.error) {
-        const updatedId = result.id ? String(result.id) : item.id;
-        const updatedItem = { ...item, id: updatedId };
-        setSelectedPreMade(updatedItem); 
-        await loadData();
-        popView();
-      }
-    } catch (e) {
-      alert("Erro ao salvar preparo base.");
-    } finally {
-      setIsLoading(false);
+      const salvo = await (preMadeType === 'liquor' ? saveLiquor : saveSyrup)(item);
+      setSelectedPreMade(salvo);
+    } catch (error) {
+      avisarErro('salvar', error);
+      return;
     }
+    await loadData();
+    popView();
   };
 
   const handleDeletePreMade = async (id: string, type: 'liquor' | 'syrup') => {
@@ -630,7 +618,7 @@ export default function App() {
         await loadData();
         popView();
       } catch (e) {
-        alert("Erro ao excluir preparo.");
+        avisarErro('excluir', e);
       } finally {
         setIsLoading(false);
       }
@@ -643,30 +631,37 @@ export default function App() {
     pushView('PREMADE_FORM');
   };
 
+  const avisarErro = (acao: 'salvar' | 'excluir', error: unknown) => {
+    console.error(`[App] Erro ao ${acao}:`, error);
+    alert(`❌ Erro ao ${acao}: ` + (error instanceof Error ? error.message : 'Desconhecido'));
+  };
+
   // Devolve false quando nao gravou, para o formulario manter o que foi digitado.
-  const handleSaveIngredient = async (list: IngredientItem[], item?: IngredientItem): Promise<boolean> => {
+  const gravarCadastro = async (acao: 'salvar' | 'excluir', gravar: () => Promise<unknown>): Promise<boolean> => {
     try {
-      if (item) await saveIngredient(item);
-      else await saveIngredientsBulk(list);
+      await gravar();
     } catch (error) {
-      console.error('[App] Error saving ingredient:', error);
-      alert('❌ Erro ao salvar ingrediente: ' + (error instanceof Error ? error.message : 'Desconhecido'));
+      avisarErro(acao, error);
       return false;
     }
     await loadData();
-    popView();
     return true;
+  };
+
+  const handleSaveIngredient = async (_list: IngredientItem[], item: IngredientItem): Promise<boolean> => {
+    const salvou = await gravarCadastro('salvar', () => saveIngredient(item));
+    if (salvou) popView();
+    return salvou;
   };
 
   const handleDeleteIngredient = async (id: string) => {
     if (!window.confirm("Deseja realmente excluir este ingrediente?")) return;
-    try {
-      await deleteIngredient(id);
-      await loadData();
-    } catch (error) {
-      console.error('[App] Error deleting ingredient:', error);
-      alert('❌ Erro ao excluir ingrediente: ' + (error instanceof Error ? error.message : 'Desconhecido'));
-    }
+    await gravarCadastro('excluir', () => deleteIngredient(id));
+  };
+
+  const handleDeleteGlass = async (id: string) => {
+    if (!window.confirm("Deseja realmente excluir este copo?")) return;
+    await gravarCadastro('excluir', () => deleteGlass(id));
   };
 
   const handleSaveRecipe = async (recipe: DrinkRecipe) => {
@@ -1244,10 +1239,10 @@ export default function App() {
               {viewState === 'LIQUOR_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="liquor" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'liquor')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'liquor')} />}
               {viewState === 'SYRUP_DETAIL' && selectedPreMade && <PreMadeDetail item={selectedPreMade} type="syrup" onBack={popView} isMaster={isMaster} onEdit={() => handleEditPreMade(selectedPreMade, 'syrup')} onDelete={() => handleDeletePreMade(selectedPreMade.id, 'syrup')} />}
               {viewState === 'SPONSORS' && isMaster && <SponsorManager sponsors={sponsors} onSave={async (list) => { const saved = await saveSponsors(list); setSponsors(saved.length > 0 ? saved : FALLBACK_SPONSORS); }} onBack={popView} />}
-              {viewState === 'GLASS_GUIDE' && <GlassGuide glasses={glasses} onBack={popView} onSave={async (g) => { await saveGlass(g); loadData(); }} onDelete={async (id) => { await deleteGlass(id); loadData(); }} isMaster={isMaster} />}
+              {viewState === 'GLASS_GUIDE' && <GlassGuide glasses={glasses} onBack={popView} onSave={(g) => gravarCadastro('salvar', () => saveGlass(g))} onDelete={handleDeleteGlass} isMaster={isMaster} />}
               {viewState === 'FORM' && <RecipeForm initialData={selectedRecipe || undefined} onSave={handleSaveRecipe} onCancel={popView} availableIngredients={ingredients} />}
               {viewState === 'PREMADE_FORM' && <PreMadeForm initialData={selectedPreMade || undefined} type={preMadeType} onSave={handleSavePreMade} onCancel={popView} />}
-              {viewState === 'INGREDIENTS' && <IngredientManager ingredients={ingredients} categories={categories} onSave={handleSaveIngredient} onDelete={handleDeleteIngredient} onUpdateCategories={async (cats) => { await saveIngredientCategories(cats); loadData(); }} onDeleteCategory={async (id) => { await deleteIngredientCategory(id); loadData(); }} onBack={popView} initialEditingId={editingIngredientId} />}
+              {viewState === 'INGREDIENTS' && <IngredientManager ingredients={ingredients} categories={categories} onSave={handleSaveIngredient} onDelete={handleDeleteIngredient} onUpdateCategories={(cats) => gravarCadastro('salvar', () => saveIngredientCategories(cats))} onDeleteCategory={(id) => gravarCadastro('excluir', () => deleteIngredientCategory(id))} onBack={popView} initialEditingId={editingIngredientId} />}
 
               {importModalType && (
                 <RecipeImportModal

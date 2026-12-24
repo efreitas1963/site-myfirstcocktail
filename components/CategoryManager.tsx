@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 interface CategoryManagerProps {
   categories: CategoryItem[];
-  onSave: (categories: CategoryItem[]) => void;
-  onDelete: (id: string) => void;
+  onSave: (categories: CategoryItem[]) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
   onBack: () => void;
 }
 
@@ -15,21 +15,28 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories = [
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const salvar = async (lista: CategoryItem[]) => {
+    setIsSaving(true);
+    const salvou = await onSave(lista);
+    setIsSaving(false);
+    return salvou;
+  };
 
   // Função auxiliar para ID (mais compatível que crypto.randomUUID em http local)
   const generateId = () => Date.now().toString() + Math.random().toString(36).substring(2);
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCategoryName.trim()) return;
+    if (!newCategoryName.trim() || isSaving) return;
 
     const newCategory: CategoryItem = {
       id: generateId(),
       name: newCategoryName.trim()
     };
 
-    onSave([...categories, newCategory]);
-    setNewCategoryName('');
+    if (await salvar([...categories, newCategory])) setNewCategoryName('');
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
@@ -57,11 +64,11 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories = [
     setEditName('');
   };
 
-  const saveEditing = (e: React.MouseEvent) => {
+  const saveEditing = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     
-    if (!editName.trim() || !editingId) return;
+    if (!editName.trim() || !editingId || isSaving) return;
 
     const updatedCategories = categories.map(cat => 
       cat.id === editingId 
@@ -69,8 +76,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories = [
         : cat
     );
 
-    onSave(updatedCategories);
-    cancelEditing();
+    if (await salvar(updatedCategories)) cancelEditing();
   };
 
   const handlePrintCategories = () => {

@@ -8,13 +8,14 @@ import { useTranslation } from 'react-i18next';
 interface PreMadeFormProps {
   initialData?: BasePreparation;
   type: 'liquor' | 'syrup';
-  onSave: (item: BasePreparation) => void;
+  onSave: (item: BasePreparation) => Promise<void>;
   onCancel: () => void;
 }
 
 export const PreMadeForm: React.FC<PreMadeFormProps> = ({ initialData, type, onSave, onCancel }) => {
   const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<BasePreparation>>({
     title: '',
     description: '',
@@ -72,16 +73,18 @@ export const PreMadeForm: React.FC<PreMadeFormProps> = ({ initialData, type, onS
     setFormData(prev => ({ ...prev, instructions: newInstructions }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || isUploading) return;
+    if (!formData.title || isUploading || isSaving) return;
     
 	// === INICIO ALTERACAO: NOVO ITEM SEM UUID (MYSQL AUTO_INCREMENT) ===
-	onSave({
+	setIsSaving(true);
+	await onSave({
 	  id: initialData?.id || '',
 	  createdAt: initialData?.createdAt || Date.now(),
 	  ...formData as Omit<BasePreparation, 'id' | 'createdAt'>,
 	} as BasePreparation);
+	setIsSaving(false);
 	// === FIM ALTERACAO: NOVO ITEM SEM UUID (MYSQL AUTO_INCREMENT) ===
 
   };
@@ -158,7 +161,7 @@ export const PreMadeForm: React.FC<PreMadeFormProps> = ({ initialData, type, onS
                   <button type="button" onClick={() => setImageInputMode('url')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${imageInputMode === 'url' ? 'bg-brand-600 text-white shadow-md' : 'bg-white text-slate-500 border border-slate-200'}`}>{t('common.url')}</button>
                 </div>
                 {imageInputMode === 'url' ? (
-                  <input type="url" value={formData.imageUrl} onChange={(e) => handleInputChange('imageUrl', e.target.value)} className="w-full bg-white border-brand-100 border-2 rounded-xl px-4 py-2 text-sm outline-none" placeholder="https://..." />
+                  <input type="text" value={formData.imageUrl} onChange={(e) => handleInputChange('imageUrl', e.target.value)} className="w-full bg-white border-brand-100 border-2 rounded-xl px-4 py-2 text-sm outline-none" placeholder="https://..." />
                 ) : (
                   <div onClick={() => !isUploading && fileInputRef.current?.click()} className={`w-full border-2 border-dashed border-brand-200 rounded-2xl p-6 text-center transition-colors bg-white ${isUploading ? 'cursor-wait opacity-50' : 'cursor-pointer hover:bg-brand-50'}`}>
                     <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*" className="hidden" />
@@ -217,7 +220,7 @@ export const PreMadeForm: React.FC<PreMadeFormProps> = ({ initialData, type, onS
 
         <div className="p-6 border-t border-slate-100 bg-white flex justify-end gap-3">
           <button onClick={onCancel} className="px-6 py-3 rounded-2xl text-slate-500 hover:bg-slate-50 font-bold transition-all">{t('common.cancel')}</button>
-          <button type="submit" disabled={isUploading} form="premade-form" className="bg-brand-600 hover:bg-brand-700 text-white px-8 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-xl shadow-brand-500/30 disabled:opacity-50 transition-all hover:scale-105 active:scale-95">
+          <button type="submit" disabled={isUploading || isSaving} form="premade-form" className="bg-brand-600 hover:bg-brand-700 text-white px-8 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-xl shadow-brand-500/30 disabled:opacity-50 transition-all hover:scale-105 active:scale-95">
             {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} {t('premade.form_save_btn')}
           </button>
         </div>
